@@ -1,0 +1,672 @@
+--- tcl8.4.6.orig/generic/tclBasic.c
++++ tcl8.4.6/generic/tclBasic.c
+@@ -484,6 +484,15 @@
+     i = 0;
+     for (builtinFuncPtr = tclBuiltinFuncTable;  builtinFuncPtr->name != NULL;
+ 	    builtinFuncPtr++) {
++	/*
++	 * irulescan: iRules (F5 BIG-IP tmm) only know abs, double, int,
++	 * rand, round, srand and wide. Calls of the others fail with
++	 * unknown math function "NAME", as they do in tmm.
++	 */
++	if (!TclIRuleIsMathFunc(builtinFuncPtr->name, -1)) {
++	    i++;
++	    continue;
++	}
+ 	Tcl_CreateMathFunc((Tcl_Interp *) iPtr, builtinFuncPtr->name,
+ 		builtinFuncPtr->numArgs, builtinFuncPtr->argTypes,
+ 		(Tcl_MathProc *) NULL, (ClientData) 0);
+@@ -5443,3 +5452,43 @@
+     }
+ }
+  
++
++/*
++ *----------------------------------------------------------------------
++ *
++ * TclIRuleIsMathFunc --
++ *
++ *	irulescan: tells whether name is one of the math functions of
++ *	iRules (F5 BIG-IP tmm, 'info functions'): abs, double, int, rand,
++ *	round, srand and wide.
++ *
++ * Results:
++ *	1 if it is, 0 otherwise.
++ *
++ * Side effects:
++ *	None.
++ *
++ *----------------------------------------------------------------------
++ */
++
++int
++TclIRuleIsMathFunc(name, numBytes)
++    CONST char *name;		/* Function name, need not be terminated. */
++    int numBytes;		/* Bytes in name, < 0 if NUL-terminated. */
++{
++    static CONST char *iRuleMathFuncs[] = {
++	"abs", "double", "int", "rand", "round", "srand", "wide", NULL
++    };
++    int i;
++
++    if (numBytes < 0) {
++	numBytes = (int) strlen(name);
++    }
++    for (i = 0; iRuleMathFuncs[i] != NULL; i++) {
++	if (((int) strlen(iRuleMathFuncs[i]) == numBytes)
++		&& (strncmp(name, iRuleMathFuncs[i], (size_t) numBytes) == 0)) {
++	    return 1;
++	}
++    }
++    return 0;
++}
+--- tcl8.4.6.orig/generic/tclCompExpr.c
++++ tcl8.4.6/generic/tclCompExpr.c
+@@ -94,6 +94,14 @@
+ #define OP_STRNEQ	22
+ 
+ /*
++ * irulescan: iRule word operators. "and" and "or" are compiled as "&&" and
++ * "||" (short circuit), the others with the operator table below.
++ */
++
++#define OP_WORD_AND	23
++#define OP_WORD_OR	24
++
++/*
+  * Table describing the expression operators. Entries in this table must
+  * correspond to the definitions of numeric codes for operators just above.
+  */
+@@ -134,6 +142,17 @@
+     {"~",   1,  INST_BITNOT},
+     {"eq",  2,  INST_STR_EQ},
+     {"ne",  2,  INST_STR_NEQ},
++    /* irulescan: iRule word operators */
++    {"and", 0},
++    {"or",  0},
++    {"not", 1,  INST_LNOT},
++    {"equals",        2,  INST_STR_EQ},
++    {"contains",      2,  INST_STR_CONTAINS},
++    {"starts_with",   2,  INST_STR_STARTS_WITH},
++    {"ends_with",     2,  INST_STR_ENDS_WITH},
++    {"matches",       2,  INST_STR_MATCH_GLOB},
++    {"matches_glob",  2,  INST_STR_MATCH_GLOB},
++    {"matches_regex", 2,  INST_STR_MATCH_REGEX},
+     {NULL}
+ };
+ 
+@@ -442,6 +461,12 @@
+ 	    }
+ 	    Tcl_DStringFree(&opBuf);
+ 	    opIndex = (int) Tcl_GetHashValue(hPtr);
++	    /* irulescan: "and" and "or" are "&&" and "||" */
++	    if (opIndex == OP_WORD_AND) {
++		opIndex = OP_LAND;
++	    } else if (opIndex == OP_WORD_OR) {
++		opIndex = OP_LOR;
++	    }
+ 	    opDescPtr = &(operatorTable[opIndex]);
+ 
+ 	    /*
+--- tcl8.4.6.orig/generic/tclCompile.c
++++ tcl8.4.6/generic/tclCompile.c
+@@ -269,6 +269,17 @@
+ 	 * stacked objs: stktop is old value, next is new element value, next 
+ 	 * come (operand-2) indices; pushes the new value.
+ 	 */
++    /* irulescan: iRule string operators, stktop is the right operand */
++    {"strContains",	  1,   -1,         0,   {OPERAND_NONE}},
++	/* Str contains:  push (stknext contains stktop) */
++    {"strStartsWith",	  1,   -1,         0,   {OPERAND_NONE}},
++	/* Str starts_with:  push (stknext starts_with stktop) */
++    {"strEndsWith",	  1,   -1,         0,   {OPERAND_NONE}},
++	/* Str ends_with:  push (stknext ends_with stktop) */
++    {"strMatchGlob",	  1,   -1,         0,   {OPERAND_NONE}},
++	/* Str matches_glob:  push [string match stktop stknext] */
++    {"strMatchRegex",	  1,   -1,         0,   {OPERAND_NONE}},
++	/* Str matches_regex:  push [regexp stktop stknext] */
+     {0}
+ };
+ 
+--- tcl8.4.6.orig/generic/tclCompile.h
++++ tcl8.4.6/generic/tclCompile.h
+@@ -522,8 +522,19 @@
+ #define INST_LSET_LIST			96
+ #define INST_LSET_FLAT                  97
+ 
++/*
++ * irulescan: string operators of iRule expressions (F5 BIG-IP tmm), see
++ * TclExecuteByteCode. Both operands on the stack, pushes 0 or 1.
++ */
++
++#define INST_STR_CONTAINS		98
++#define INST_STR_STARTS_WITH		99
++#define INST_STR_ENDS_WITH		100
++#define INST_STR_MATCH_GLOB		101
++#define INST_STR_MATCH_REGEX		102
++
+ /* The last opcode */
+-#define LAST_INST_OPCODE        	97
++#define LAST_INST_OPCODE        	102
+ 
+ /*
+  * Table describing the Tcl bytecode instructions: their name (for
+--- tcl8.4.6.orig/generic/tclExecute.c
++++ tcl8.4.6/generic/tclExecute.c
+@@ -2682,6 +2682,83 @@
+ 	}
+     }
+ 
++    /*
++     * irulescan: string operators of iRule expressions (F5 BIG-IP tmm).
++     * They compare the string representations, case-sensitive:
++     *   a contains b       b is a substring of a, 0 if b is empty
++     *   a starts_with b    a begins with b, 1 if b is empty
++     *   a ends_with b      a ends with b, 1 if b is empty
++     *   a matches_glob b   [string match b a] ("matches" is the same)
++     *   a matches_regex b  [regexp b a]
++     */
++
++    case INST_STR_CONTAINS:
++    case INST_STR_STARTS_WITH:
++    case INST_STR_ENDS_WITH:
++    case INST_STR_MATCH_GLOB:
++    case INST_STR_MATCH_REGEX:
++    {
++	int match = 0;
++
++	value2Ptr = stackPtr[stackTop];		/* right operand */
++	valuePtr  = stackPtr[stackTop - 1];	/* left operand */
++
++	if (*pc == INST_STR_MATCH_REGEX) {
++	    match = Tcl_RegExpMatchObj(interp, valuePtr, value2Ptr);
++	    if (match < 0) {
++		TRACE_WITH_OBJ(("%.20s %.20s => ERROR: ",
++			O2S(valuePtr), O2S(value2Ptr)), Tcl_GetObjResult(interp));
++		result = TCL_ERROR;
++		goto checkForCatch;
++	    }
++	} else if (*pc == INST_STR_MATCH_GLOB) {
++	    if ((valuePtr->typePtr == &tclStringType)
++		    || (value2Ptr->typePtr == &tclStringType)) {
++		Tcl_UniChar *ustring1, *ustring2;
++		int length1, length2;
++
++		ustring1 = Tcl_GetUnicodeFromObj(valuePtr, &length1);
++		ustring2 = Tcl_GetUnicodeFromObj(value2Ptr, &length2);
++		match = TclUniCharMatch(ustring1, length1, ustring2, length2,
++			0);
++	    } else {
++		match = Tcl_StringCaseMatch(TclGetString(valuePtr),
++			TclGetString(value2Ptr), 0);
++	    }
++	} else {
++	    CONST char *s1, *s2, *p;
++	    int s1len, s2len;
++
++	    s1 = Tcl_GetStringFromObj(valuePtr, &s1len);
++	    s2 = Tcl_GetStringFromObj(value2Ptr, &s2len);
++	    if (s2len <= s1len) {
++		switch (*pc) {
++		    case INST_STR_STARTS_WITH:
++			match = (memcmp(s1, s2, (size_t) s2len) == 0);
++			break;
++		    case INST_STR_ENDS_WITH:
++			match = (memcmp(s1 + s1len - s2len, s2,
++				(size_t) s2len) == 0);
++			break;
++		    default: /* INST_STR_CONTAINS */
++			if (s2len > 0) {
++			    for (p = s1; p <= s1 + s1len - s2len; p++) {
++				if (memcmp(p, s2, (size_t) s2len) == 0) {
++				    match = 1;
++				    break;
++				}
++			    }
++			}
++			break;
++		}
++	    }
++	}
++
++	TRACE(("%.20s %.20s => %d\n", O2S(valuePtr), O2S(value2Ptr), match));
++	objResultPtr = Tcl_NewIntObj(match);
++	NEXT_INST_F(1, 2, 1);
++    }
++
+     case INST_EQ:
+     case INST_NEQ:
+     case INST_LT:
+--- tcl8.4.6.orig/generic/tclInt.h
++++ tcl8.4.6/generic/tclInt.h
+@@ -1648,6 +1648,9 @@
+ EXTERN void		TclInitNotifier _ANSI_ARGS_((void));
+ EXTERN void		TclInitObjSubsystem _ANSI_ARGS_((void));
+ EXTERN void		TclInitSubsystems _ANSI_ARGS_((CONST char *argv0));
++/* irulescan: math functions of iRules, see tclBasic.c */
++EXTERN int		TclIRuleIsMathFunc _ANSI_ARGS_((CONST char *name,
++			    int numBytes));
+ EXTERN int		TclIsLocalScalar _ANSI_ARGS_((CONST char *src,
+ 			    int len));
+ EXTERN int              TclJoinThread _ANSI_ARGS_((Tcl_ThreadId id,
+--- tcl8.4.6.orig/generic/tclParse.c
++++ tcl8.4.6/generic/tclParse.c
+@@ -176,6 +176,8 @@
+ 
+ static int		CommandComplete _ANSI_ARGS_((CONST char *script,
+ 			    int numBytes));
++static int		IRuleContinuation _ANSI_ARGS_((CONST char *src,
++			    int numBytes));
+ static int		ParseComment _ANSI_ARGS_((CONST char *src, int numBytes,
+ 			    Tcl_Parse *parsePtr));
+ static int		ParseTokens _ANSI_ARGS_((CONST char *src, int numBytes,
+@@ -310,6 +312,16 @@
+ 	    break;
+ 	}
+ 	if ((type & terminators) != 0) {
++	    /*
++	     * irulescan: a newline followed by "{" or "else" continues the
++	     * command, as on BIG-IP (IRuleContinuation).
++	     */
++
++	    scanned = IRuleContinuation(src, numBytes);
++	    if (scanned) {
++		src += scanned; numBytes -= scanned;
++		continue;
++	    }
+ 	    parsePtr->term = src;
+ 	    src++;
+ 	    break;
+@@ -381,25 +393,44 @@
+ 	    break;
+ 	}
+ 	if ((type & terminators) != 0) {
++	    /*
++	     * irulescan: continuation as above (IRuleContinuation).
++	     */
++
++	    scanned = IRuleContinuation(src, numBytes);
++	    if (scanned) {
++		src += scanned; numBytes -= scanned;
++		continue;
++	    }
+ 	    parsePtr->term = src;
+ 	    src++; 
+ 	    break;
+ 	}
+-	if (src[-1] == '"') { 
++
++	/*
++	 * irulescan: a word that ends with a close brace or close quote
++	 * may be followed directly by the next word, without white space
++	 * in between ("{a}{b}", "{a}b", "a"$x are two words each), as on
++	 * BIG-IP. Stock Tcl reports extra characters after close-brace
++	 * or close-quote here.
++	 *
++	 * That error also ended the parse when a quoted word closed past
++	 * the end of the range (the parser of expressions hands a quoted
++	 * string over one byte short, and Tcl_ParseQuotedString reads the
++	 * byte at the end). Without it the caller would loop forever on
++	 * a negative count, so the error stays for that case.
++	 */
++
++	if (numBytes < 0) {
+ 	    if (interp != NULL) {
+ 		Tcl_SetResult(interp, "extra characters after close-quote",
+ 			TCL_STATIC);
+ 	    }
+ 	    parsePtr->errorType = TCL_PARSE_QUOTE_EXTRA;
+-	} else {
+-	    if (interp != NULL) {
+-		Tcl_SetResult(interp, "extra characters after close-brace",
+-			TCL_STATIC);
+-	    }
+-	    parsePtr->errorType = TCL_PARSE_BRACE_EXTRA;
++	    parsePtr->term = src;
++	    goto error;
+ 	}
+-	parsePtr->term = src;
+-	goto error;
++	continue;
+     }
+ 
+     parsePtr->commandSize = src - parsePtr->commandStart;
+@@ -415,6 +446,63 @@
+ }
+ 
+ /*
++ *----------------------------------------------------------------------
++ *
++ * IRuleContinuation --
++ *
++ *	irulescan: BIG-IP iRules (tmm) do not end a command at a newline
++ *	when the next line starts, after optional white space, with an
++ *	open brace or with the four characters "else" (so also "elseif",
++ *	and any other word that starts with "else": a prefix match, like
++ *	the word operators of iRule expressions). The newline then
++ *	separates words like white space. White space is what
++ *	TclParseWhiteSpace skips: space, tab, carriage return, form feed,
++ *	vertical tab and backslash-newline. A blank line, a line of white
++ *	space only or a comment line in between ends the command as
++ *	usual. Measured on BIG-IP 21.1.0.4.
++ *
++ * Results:
++ *	The number of bytes to skip (the newline and the white space
++ *	after it) when the newline at src does not end the command,
++ *	0 when it does.
++ *
++ * Side effects:
++ *	None.
++ *
++ *----------------------------------------------------------------------
++ */
++
++static int
++IRuleContinuation(src, numBytes)
++    CONST char *src;		/* Character that ended the command. */
++    int numBytes;		/* Bytes left in the script, from src. */
++{
++    CONST char *p = src + 1;
++    CONST char *end = src + numBytes;
++
++    if ((numBytes <= 0) || (*src != '\n')) {
++	return 0;
++    }
++    while (p < end) {
++	if (CHAR_TYPE(*p) & TYPE_SPACE) {
++	    p++;
++	} else if ((*p == '\\') && (p + 1 < end) && (p[1] == '\n')) {
++	    p += 2;
++	} else {
++	    break;
++	}
++    }
++    if (p == end) {
++	return 0;
++    }
++    if ((*p == '{')
++	    || ((end - p >= 4) && (strncmp(p, "else", 4) == 0))) {
++	return p - src;
++    }
++    return 0;
++}
++
++/*
+  *----------------------------------------------------------------------
+  *
+  * TclParseWhiteSpace --
+--- tcl8.4.6.orig/generic/tclParseExpr.c
++++ tcl8.4.6/generic/tclParseExpr.c
+@@ -130,6 +130,19 @@
+ #define STRNEQ		35
+ 
+ /*
++ * irulescan: binary string operators of iRules (F5 BIG-IP tmm). The word
++ * operators "and", "or" and "not" are lexed as AND, OR and NOT.
++ */
++
++#define STR_EQUALS		36
++#define STR_CONTAINS		37
++#define STR_STARTS_WITH		38
++#define STR_ENDS_WITH		39
++#define STR_MATCHES		40
++#define STR_MATCHES_GLOB	41
++#define STR_MATCHES_REGEX	42
++
++/*
+  * Mapping from lexemes to strings; used for debugging messages. These
+  * entries must match the order and number of the lexeme definitions above.
+  */
+@@ -141,6 +154,9 @@
+     "<<", ">>", "<", ">", "<=", ">=", "==", "!=",
+     "&", "^", "|", "&&", "||", "?", ":",
+     "!", "~", "eq", "ne",
++    /* irulescan: iRule string operators */
++    "equals", "contains", "starts_with", "ends_with",
++    "matches", "matches_glob", "matches_regex",
+ };
+ 
+ /*
+@@ -148,6 +164,8 @@
+  */
+ 
+ static int		GetLexeme _ANSI_ARGS_((ParseInfo *infoPtr));
++static int		GetIRuleWordOperator _ANSI_ARGS_((
++			    ParseInfo *infoPtr, CONST char *src));
+ static void		LogSyntaxError _ANSI_ARGS_((ParseInfo *infoPtr,
+ 				CONST char *extraInfo));
+ static int		ParseAddExpr _ANSI_ARGS_((ParseInfo *infoPtr));
+@@ -282,6 +300,46 @@
+ 	LogSyntaxError(&info, "extra tokens at end of expression");
+ 	goto error;
+     }
++
++    /*
++     * irulescan: iRules only know the math functions abs, double, int,
++     * rand, round, srand and wide, any other name fails in tmm when the
++     * expression is compiled. irulescan only parses, so the parser
++     * reports it, with the message tmm gives: unknown math function "NAME"
++     */
++
++    {
++	int i;
++
++	for (i = 0; i < parsePtr->numTokens; i++) {
++	    /*
++	     * A math function call is a SUB_EXPR token followed by an
++	     * OPERATOR token with the name, both starting at the same
++	     * character. The only other alphabetic operator that starts its
++	     * subexpression is the unary 'not'.
++	     */
++	    Tcl_Token *funcPtr = &parsePtr->tokenPtr[i];
++
++	    if ((funcPtr->type != TCL_TOKEN_OPERATOR) || (i == 0)
++		    || (funcPtr[-1].start != funcPtr->start)
++		    || !isalpha(UCHAR(*funcPtr->start))	/* INTL: ISO only. */
++		    || ((funcPtr->size == 3)
++			    && (strncmp(funcPtr->start, "not", 3) == 0))
++		    || TclIRuleIsMathFunc(funcPtr->start, funcPtr->size)) {
++		continue;
++	    }
++	    if (interp != NULL) {
++		Tcl_Obj *msgPtr = Tcl_NewStringObj("unknown math function \"",
++			-1);
++		Tcl_AppendToObj(msgPtr, funcPtr->start, funcPtr->size);
++		Tcl_AppendToObj(msgPtr, "\"", 1);
++		Tcl_SetObjResult(interp, msgPtr);
++	    }
++	    parsePtr->errorType = TCL_PARSE_SYNTAX;
++	    parsePtr->term = funcPtr->start;
++	    goto error;
++	}
++    }
+     return TCL_OK;
+     
+     error:
+@@ -500,6 +558,7 @@
+     Tcl_Parse *parsePtr = infoPtr->parsePtr;
+     int firstIndex, code;
+     CONST char *srcStart, *operator;
++    int operatorSize;		/* irulescan: 2 for '&&', 3 for 'and' */
+ 
+     HERE("landExpr", 3);
+     srcStart = infoPtr->start;
+@@ -512,6 +571,7 @@
+ 
+     while (infoPtr->lexeme == AND) {
+ 	operator = infoPtr->start;
++	operatorSize = infoPtr->size; /* irulescan: '&&' or 'and' */
+ 	code = GetLexeme(infoPtr); /* skip over the '&&' */
+ 	if (code != TCL_OK) {
+ 	    return code;
+@@ -525,7 +585,7 @@
+ 	 * Generate tokens for the LAND subexpression and the '&&' operator.
+ 	 */
+ 
+-	PrependSubExprTokens(operator, 2, srcStart,
++	PrependSubExprTokens(operator, operatorSize, srcStart,
+ 	        (infoPtr->prevEnd - srcStart), firstIndex, infoPtr);
+     }
+     return TCL_OK;
+@@ -743,6 +803,7 @@
+     Tcl_Parse *parsePtr = infoPtr->parsePtr;
+     int firstIndex, lexeme, code;
+     CONST char *srcStart, *operator;
++    int operatorSize;		/* irulescan: operator length in bytes */
+ 
+     HERE("equalityExpr", 7);
+     srcStart = infoPtr->start;
+@@ -755,8 +816,11 @@
+ 
+     lexeme = infoPtr->lexeme;
+     while ((lexeme == EQUAL) || (lexeme == NEQ)
+-	    || (lexeme == STREQ) || (lexeme == STRNEQ)) {
++	    || (lexeme == STREQ) || (lexeme == STRNEQ)
++	    /* irulescan: iRule string operators, same precedence as 'eq' */
++	    || ((lexeme >= STR_EQUALS) && (lexeme <= STR_MATCHES_REGEX))) {
+ 	operator = infoPtr->start;
++	operatorSize = infoPtr->size; /* irulescan */
+ 	code = GetLexeme(infoPtr); /* skip over ==, !=, 'eq' or 'ne'  */
+ 	if (code != TCL_OK) {
+ 	    return code;
+@@ -771,7 +835,7 @@
+ 	 * operator.
+ 	 */
+ 
+-	PrependSubExprTokens(operator, 2, srcStart,
++	PrependSubExprTokens(operator, operatorSize, srcStart,
+ 	        (infoPtr->prevEnd - srcStart), firstIndex, infoPtr);
+ 	lexeme = infoPtr->lexeme;
+     }
+@@ -1061,6 +1125,7 @@
+     Tcl_Parse *parsePtr = infoPtr->parsePtr;
+     int firstIndex, lexeme, code;
+     CONST char *srcStart, *operator;
++    int operatorSize;		/* irulescan: operator length in bytes */
+ 
+     HERE("unaryExpr", 12);
+     srcStart = infoPtr->start;
+@@ -1070,6 +1135,7 @@
+     if ((lexeme == PLUS) || (lexeme == MINUS) || (lexeme == BIT_NOT)
+             || (lexeme == NOT)) {
+ 	operator = infoPtr->start;
++	operatorSize = infoPtr->size; /* irulescan: 1, or 3 for 'not' */
+ 	code = GetLexeme(infoPtr); /* skip over the unary operator */
+ 	if (code != TCL_OK) {
+ 	    return code;
+@@ -1083,7 +1149,7 @@
+ 	 * Generate tokens for the subexpression and the operator.
+ 	 */
+ 
+-	PrependSubExprTokens(operator, 1, srcStart,
++	PrependSubExprTokens(operator, operatorSize, srcStart,
+ 	        (infoPtr->prevEnd - srcStart), firstIndex, infoPtr);
+     } else {			/* must be a primaryExpr */
+ 	code = ParsePrimaryExpr(infoPtr);
+@@ -1650,6 +1716,17 @@
+     infoPtr->next = src+1;
+     parsePtr->term = infoPtr->next;
+     
++    /*
++     * irulescan: iRule word operators. Like 'eq' and 'ne' they are
++     * matched as a prefix: whatever follows is the next lexeme, so
++     * "1 and0" is valid and "1 andx 0" fails on the bare word "x".
++     */
++
++    if (GetIRuleWordOperator(infoPtr, src)) {
++	parsePtr->term = infoPtr->next;
++	return TCL_OK;
++    }
++
+     switch (*src) {
+ 	case '[':
+ 	    infoPtr->lexeme = OPEN_BRACKET;
+@@ -1898,6 +1975,59 @@
+ /*
+  *----------------------------------------------------------------------
+  *
++ * GetIRuleWordOperator --
++ *
++ *	irulescan: lexes the word operators of iRules (F5 BIG-IP tmm, Tcl
++ *	8.4.6): and, or, not, equals, contains, starts_with, ends_with,
++ *	matches, matches_glob and matches_regex. Case-sensitive, matched as
++ *	a prefix of the remaining expression like 'eq' and 'ne'.
++ *
++ * Results:
++ *	1 and the lexeme in infoPtr if src starts with a word operator,
++ *	0 otherwise.
++ *
++ *----------------------------------------------------------------------
++ */
++
++static int
++GetIRuleWordOperator(infoPtr, src)
++    ParseInfo *infoPtr;		/* Holds state of the parse. */
++    CONST char *src;		/* First character of the lexeme. */
++{
++    static CONST struct {
++	CONST char *name;
++	int lexeme;
++    } wordOps[] = {		/* longest match first */
++	{"and",		  AND},
++	{"or",		  OR},
++	{"not",		  NOT},
++	{"equals",	  STR_EQUALS},
++	{"contains",	  STR_CONTAINS},
++	{"starts_with",	  STR_STARTS_WITH},
++	{"ends_with",	  STR_ENDS_WITH},
++	{"matches_regex", STR_MATCHES_REGEX},
++	{"matches_glob",  STR_MATCHES_GLOB},
++	{"matches",	  STR_MATCHES},
++	{NULL,		  0}
++    };
++    int i, length;
++
++    for (i = 0; wordOps[i].name != NULL; i++) {
++	length = (int) strlen(wordOps[i].name);
++	if (((infoPtr->lastChar - src) >= length)
++		&& (strncmp(src, wordOps[i].name, (size_t) length) == 0)) {
++	    infoPtr->lexeme = wordOps[i].lexeme;
++	    infoPtr->size = length;
++	    infoPtr->next = src + length;
++	    return 1;
++	}
++    }
++    return 0;
++}
++
++/*
++ *----------------------------------------------------------------------
++ *
+  * TclParseInteger --
+  *
+  *	Scans up to numBytes bytes starting at src, and checks whether
+--- tcl8.4.6.orig/unix/configure
++++ tcl8.4.6/unix/configure
+@@ -5552,7 +5552,7 @@
+ 	    # results, and the version is kept in special file).
+ 	
+ 	    if test -r /etc/.relid -a "X`uname -n`" = "X`uname -s`" ; then
+-		system=MP-RAS-`awk '{print }' /etc/.relid'`
++		system=MP-RAS-`awk '{print $3}' /etc/.relid`
+ 	    fi
+ 	    if test "`uname -s`" = "AIX" ; then
+ 		system=AIX-`uname -v`.`uname -r`
+@@ -6100,7 +6100,7 @@
+ 	    CFLAGS_OPTIMIZE="${CFLAGS_OPTIMIZE} -D__NO_STRING_INLINES -D__NO_MATH_INLINES"
+ 
+ 	    if test "$have_dl" = yes; then
+-		SHLIB_LD="${CC} -shared"
++		SHLIB_LD="${CC} -shared -Wl,-soname,libtcl-irulescan.so"
+ 		DL_OBJS="tclLoadDl.o"
+ 		DL_LIBS="-ldl"
+ 		LDFLAGS="-rdynamic"
+@@ -7113,7 +7113,7 @@
+ 	    # results, and the version is kept in special file).
+ 	
+ 	    if test -r /etc/.relid -a "X`uname -n`" = "X`uname -s`" ; then
+-		system=MP-RAS-`awk '{print }' /etc/.relid'`
++		system=MP-RAS-`awk '{print $3}' /etc/.relid`
+ 	    fi
+ 	    if test "`uname -s`" = "AIX" ; then
+ 		system=AIX-`uname -v`.`uname -r`

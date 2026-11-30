@@ -1,0 +1,11 @@
+ltm rule /Common/nonascii-comments {
+# café before the event
+when HTTP_REQUEST {
+    # über
+    log local0. ok
+}
+}
+ltm rule /Common/ascii-only {
+# plain comment
+when HTTP_REQUEST { log local0. ok }
+}

@@ -4,7 +4,7 @@ pub const RAPIDOC_HTML: &str = r###"
   <head>
     <meta charset="utf-8">
     <title>irulescan API</title>
-    <script type="module" src="https://unpkg.com/rapidoc/dist/rapidoc-min.js"></script>
+    <script type="module" src="/rapidoc.js"></script>
   </head>
   <body>
     <rapi-doc 
@@ -14,7 +14,7 @@ pub const RAPIDOC_HTML: &str = r###"
         fill-request-fields-with-example="true"
         use-path-in-nav-bar="true"
         show-method-in-nav-bar="as-colored-text"
-        allow-authentication="false"
+        allow-authentication="true"
         allow-spec-url-load="false"
         allow-spec-file-load="false"
         allow-spec-file-download="true"

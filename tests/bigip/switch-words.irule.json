@@ -1,0 +1,87 @@
+[
+  {
+    "filepath": "switch-words.irule",
+    "warning": [
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "^/d{256}",
+        "context": "switch -regexp -- [HTTP::uri] ^/d{256} { log local0. d } ^/e { regexp {x} $e }",
+        "line": 10
+      }
+    ],
+    "dangerous": [
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "switch -- [HTTP::uri] /a { eval $a } /b - /c { log local0. [expr $c] } default { pool p }",
+        "line": 3
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$a",
+        "context": "eval $a ",
+        "line": 3
+      },
+      {
+        "message": "dangerous unsafe expression, use braces `{ .. }`",
+        "issue_location": "$c",
+        "context": "expr $c",
+        "line": 3
+      },
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::host]",
+        "context": "switch -glob -- [HTTP::host] $static::host_a {        HTTP::redirect https://a.example    } $static::host_b {        if $b { log local0. b }    }",
+        "line": 5
+      },
+      {
+        "message": "dangerous unsafe expression, use braces `{ .. }`",
+        "issue_location": "$b",
+        "context": "if $b { log local0. b }",
+        "line": 8
+      },
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "switch -regexp -- [HTTP::uri] ^/d{256} { log local0. d } ^/e { regexp {x} $e }",
+        "line": 10
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{x}",
+        "context": "regexp {x} $e ",
+        "line": 10
+      },
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "switch -- [HTTP::uri] /f { eval $f } /g",
+        "line": 12
+      },
+      {
+        "message": "command is badly formed, cannot scan code",
+        "issue_location": "switch",
+        "context": "switch -- [HTTP::uri] /f { eval $f } /g",
+        "line": 12
+      },
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "switch -- [HTTP::uri]",
+        "line": 14
+      },
+      {
+        "message": "command is badly formed, cannot scan code",
+        "issue_location": "switch",
+        "context": "switch -- [HTTP::uri]",
+        "line": 14
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$h",
+        "context": "eval $h ",
+        "line": 16
+      }
+    ]
+  }
+]

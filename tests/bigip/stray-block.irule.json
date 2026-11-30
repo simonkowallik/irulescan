@@ -1,0 +1,32 @@
+[
+  {
+    "filepath": "stray-block.irule",
+    "warning": [],
+    "dangerous": [
+      {
+        "message": "block without a command, cannot scan code",
+        "issue_location": "{ eval $x }",
+        "context": "{ eval $x }",
+        "line": 4
+      },
+      {
+        "message": "command is badly formed, cannot scan code",
+        "issue_location": "if",
+        "context": "if {1}",
+        "line": 5
+      },
+      {
+        "message": "block without a command, cannot scan code",
+        "issue_location": "{",
+        "context": "{        eval $y    }",
+        "line": 7
+      },
+      {
+        "message": "block without a command, cannot scan code",
+        "issue_location": "{eval $z}",
+        "context": "{eval $z}",
+        "line": 11
+      }
+    ]
+  }
+]

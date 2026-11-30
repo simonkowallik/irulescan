@@ -1,0 +1,32 @@
+[
+  {
+    "filepath": "nonascii-comments.irule",
+    "warning": [
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# café before the event",
+        "context": "# café before the event",
+        "line": 2
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "{\n    # über\n    log local0. ok\n}",
+        "context": "when HTTP_REQUEST {    # über    log local0. ok}",
+        "line": 3
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "\n    # über\n    log local0. ok\n",
+        "context": "when HTTP_REQUEST {    # über    log local0. ok}",
+        "line": 3
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# über",
+        "context": "# über",
+        "line": 4
+      }
+    ],
+    "dangerous": []
+  }
+]

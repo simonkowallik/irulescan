@@ -1,24 +1,23 @@
+# Tcl 8.4.6 with the irulescan patch, built as a static archive.
+# BIG-IP iRules run on Tcl 8.4.6; the patch adds the iRule expression operators and
+# limits the math functions to the ones iRules provide (see irulescan_tcl8.4.6.patch).
 vars:
   package: libtcl-irulescan
-  version: 3.0.0
-  tcl-source-location: http://archive.ubuntu.com/ubuntu/pool/universe/t/tcl8.4/tcl8.4_8.4.20.orig.tar.gz
-  tcl-expected-sha256: fcb317b65c69f1d6962057c5622a80980bc22ffadf25c1cc50b6d02ff6c2cf40
-  subdir: ./unix
-  patch: irulescan_tcl8.4.20.patch
+  version: 3.1.0
+  # Same file as https://launchpadlibrarian.net/1230005/tcl8.4_8.4.6.orig.tar.gz
+  tcl-source-location: https://downloads.sourceforge.net/project/tcl/Tcl/8.4.6/tcl8.4.6-src.tar.gz
+  tcl-expected-sha256: b34feacc62442512b8893de06f3fa05e8686a054fe684fb0b848bbdfad782f78
+  patch: irulescan_tcl8.4.6.patch
 package:
   name: ${{vars.package}}
   version: ${{vars.version}}
   epoch: 0
-  description: "tcl library for irulescan"
+  description: "tcl 8.4.6 library for irulescan (static)"
   copyright:
-    - license: MIT
+    - license: TCL
   target-architecture:
     - aarch64
     - x86_64
-  dependencies:
-    runtime:
-      - glibc
-      - ld-linux
 
 environment:
   contents:
@@ -30,43 +29,89 @@ environment:
       - ca-certificates-bundle
       - build-base
       - busybox
+      # pinned: every package with its version, written by
+      # files/update-build-packages.sh (make update-build-packages), do not edit by hand
+      - binutils=2.47-r4
+      - build-base=1-r11
+      - busybox=1.38.0-r4
+      - ca-certificates-bundle=20261020-r1
+      - gcc=16.2.0-r5
+      - glibc-2.44-dev=2.44-r31
+      - glibc-2.44-locale-posix=2.44-r31
+      - glibc-2.44=2.44-r31
+      - gmp=6.3.0-r14
+      - isl=0.28-r7
+      - ld-linux-2.44=2.44-r31
+      - libatomic=16.2.0-r5
+      - libcrypt1-2.44=2.44-r31
+      - libgcc=16.2.0-r5
+      - libgomp=16.2.0-r5
+      - libpkgconf8=3.0.11-r1
+      - libquadmath=16.2.0-r5
+      - libstdc++-dev=16.2.0-r5
+      - libstdc++=16.2.0-r5
+      - libxcrypt-dev=4.5.2-r8
+      - libxcrypt=4.5.2-r8
+      - libzstd1=1.6.0-r0
+      - linux-headers=7.3.6-r0
+      - make=4.4.1-r16
+      - mpc=1.4.1-r4
+      - mpfr=4.2.2-r6
+      - openssf-compiler-options=20250904-r12
+      - pkgconf=3.0.11-r1
+      - posix-cc-wrappers=2-r11
+      - wolfi-baselayout=20230201-r31
+      - zlib=1.4-r0
+      # end of pinned packages
 
 pipeline:
   - uses: fetch
     with:
       uri: ${{vars.tcl-source-location}}
       expected-sha256: ${{vars.tcl-expected-sha256}}
+      # seconds per connect and read; SourceForge mirrors can take longer than the default of 5
+      # to answer, and a slow transfer stalls for more than that
+      timeout: 60
 
   - uses: patch
     with:
       patches: ${{vars.patch}}
 
-  - uses: autoconf/configure
-    with:
-      dir: ${{vars.subdir}}
-      opts: |
-        --enable-64bit \
-        --prefix=/usr
-
-  - uses: autoconf/make
-    with:
-      dir: ${{vars.subdir}}
-      opts: libtcl8.4.so
+  # Tcl 8.4.6 is pre-C99 code: current compilers only accept it as gnu89.
+  # Position independent objects, so the archive links into a PIE executable.
+  - runs: |
+      cd unix
+      CFLAGS="${CFLAGS} -std=gnu89 -fPIC" ./configure --enable-64bit --disable-shared --prefix=/usr
+      make libtcl8.4.a tclsh
 
   - runs: |
-      install -Dm755 "${{package.srcdir}}/${{vars.subdir}}"/libtcl8.4.so "${{targets.contextdir}}"/usr/lib/libtcl-irulescan.so
-      install -Dm644 "${{package.srcdir}}"/license.terms "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/license.terms
-      install -Dm644 "${{package.srcdir}}"/${{vars.patch}} "${{targets.contextdir}}"/usr/share/licenses/irulescan/${{vars.patch}}
+      install -Dm644 unix/libtcl8.4.a "${{targets.contextdir}}"/usr/lib/libtcl-irulescan.a
+      install -Dm644 license.terms "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/license.terms
+      install -Dm644 ${{vars.patch}} "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/${{vars.patch}}
 
-  - uses: strip
-
+# The interpreter for the "dev" container image: lets people try iRule style expressions.
+# It is not an iRule runtime, there are no HTTP:: or other F5 commands.
 subpackages:
-  - name: "libtcl-irulescan-dev"
-    description: "Development files for libtcl-irulescan"
+  - name: tclsh-irulescan
+    description: "tclsh 8.4.6 with the irulescan patch (iRule expression operators)"
     pipeline:
       - runs: |
-          install -Dm644 "${{package.srcdir}}"/generic/tcl.h "${{targets.contextdir}}"/usr/include/tcl.h
-          install -Dm644 "${{package.srcdir}}"/generic/tclDecls.h "${{targets.contextdir}}"/usr/include/tclDecls.h
-          install -Dm644 "${{package.srcdir}}"/generic/tclPlatDecls.h "${{targets.contextdir}}"/usr/include/tclPlatDecls.h
-          install -Dm644 "${{package.srcdir}}"/license.terms "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/license.terms
-          install -Dm644 "${{package.srcdir}}"/${{vars.patch}} "${{targets.contextdir}}"/usr/share/licenses/irulescan/${{vars.patch}}
+          install -Dm755 unix/tclsh "${{targets.contextdir}}"/usr/bin/tclsh8.4
+          ln -s tclsh8.4 "${{targets.contextdir}}"/usr/bin/tclsh
+
+          # tclsh reads init.tcl and the auto-loaded procs (parray, ...) from TCL_LIBRARY,
+          # /usr/lib/tcl8.4 with --prefix=/usr. Only the script library is installed:
+          # no headers, man pages, tclConfig.sh or the libtcl archive.
+          make -C unix install-libraries INSTALL_ROOT="${{targets.contextdir}}"
+          rm -rf "${{targets.contextdir}}"/usr/include "${{targets.contextdir}}"/usr/man \
+                 "${{targets.contextdir}}"/usr/lib/tclConfig.sh "${{targets.contextdir}}"/usr/lib/tclooConfig.sh
+          # build helpers for extensions
+          rm -f "${{targets.contextdir}}"/usr/lib/tcl8.4/tclAppInit.c \
+                "${{targets.contextdir}}"/usr/lib/tcl8.4/ldAix \
+                "${{targets.contextdir}}"/usr/lib/tcl8.4/ldAout.tcl
+          # tclsh starts without any encoding file (it falls back to utf-8), but the multi-byte
+          # CJK tables are 1.4 of the 1.6 MB. Keep the single-byte ones (iso8859-*, cp125x, koi8, ...).
+          find "${{targets.contextdir}}"/usr/lib/tcl8.4/encoding -name '*.enc' -size +16k -delete
+
+          install -Dm644 license.terms "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/license.terms
+          install -Dm644 ${{vars.patch}} "${{targets.contextdir}}"/usr/share/licenses/tcl8.4/${{vars.patch}}

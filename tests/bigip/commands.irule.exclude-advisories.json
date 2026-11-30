@@ -1,0 +1,44 @@
+[
+  {
+    "filepath": "commands.irule",
+    "warning": [
+      {
+        "message": "command is unknown",
+        "issue_location": "FOO::bar",
+        "context": "FOO::bar",
+        "line": 10
+      },
+      {
+        "message": "command is unknown",
+        "issue_location": "not_a_command",
+        "context": "not_a_command",
+        "line": 11
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "1",
+        "context": "expr 1 + 1",
+        "line": 13
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "+",
+        "context": "expr 1 + 1",
+        "line": 13
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "1",
+        "context": "expr 1 + 1",
+        "line": 13
+      },
+      {
+        "message": "event unknown",
+        "issue_location": "NOT_AN_EVENT",
+        "context": "when NOT_AN_EVENT {}",
+        "line": 15
+      }
+    ],
+    "dangerous": []
+  }
+]

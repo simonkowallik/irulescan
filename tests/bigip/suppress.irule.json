@@ -1,0 +1,44 @@
+[
+  {
+    "filepath": "suppress.irule",
+    "warning": [],
+    "dangerous": [
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$arm_body_is_not_covered",
+        "context": "eval $arm_body_is_not_covered ",
+        "line": 7
+      },
+      {
+        "message": "command is badly formed, cannot scan code",
+        "issue_location": "if",
+        "context": "if {1}",
+        "line": 10
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$substitution_with_other_rule",
+        "context": "eval $substitution_with_other_rule",
+        "line": 12
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$still_reported",
+        "context": "eval $still_reported",
+        "line": 14
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$if_body_is_not_covered",
+        "context": "eval $if_body_is_not_covered",
+        "line": 20
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$not_a_directive",
+        "context": "eval $not_a_directive",
+        "line": 28
+      }
+    ]
+  }
+]

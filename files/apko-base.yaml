@@ -5,16 +5,24 @@ archs:
 contents:
   keyring:
     - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
-    - ./melange.rsa.pub
+    - ./local/keys/melange.rsa.pub
   repositories:
     - https://packages.wolfi.dev/os
-    - '@local packages'
+    - '@local build/packages'
   packages:
-    - 'libtcl-irulescan@local'
     - 'irulescan@local'
     - ld-linux
     - libgcc
     - glibc
+    # pinned: every package with its version, written by
+    # files/update-build-packages.sh (make update-build-packages), do not edit by hand
+    - ca-certificates-bundle=20261020-r1
+    - glibc-2.44-locale-posix=2.44-r31
+    - glibc-2.44=2.44-r31
+    - ld-linux-2.44=2.44-r31
+    - libgcc=16.2.0-r5
+    - wolfi-baselayout=20230201-r31
+    # end of pinned packages
 
 environment:
   LC_ALL: "C.UTF-8"
@@ -28,6 +36,8 @@ accounts:
     - username: irulescan
       uid: 1000
       gid: 1000
+  # irulescan needs no privileges; override with "docker run --user" or a derived image
+  run-as: irulescan
 
 entrypoint:
   command: /usr/bin/irulescan

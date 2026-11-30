@@ -1,0 +1,56 @@
+[
+  {
+    "filepath": "unparsable.irule",
+    "warning": [],
+    "dangerous": [
+      {
+        "message": "code cannot be parsed, cannot scan",
+        "issue_location": "set greeting \"hello",
+        "context": "set greeting \"hello",
+        "line": 3
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$after_quote",
+        "context": "eval $after_quote",
+        "line": 4
+      },
+      {
+        "message": "code cannot be parsed, cannot scan",
+        "issue_location": "set path [string tolower [HTTP::path]",
+        "context": "set path [string tolower [HTTP::path]",
+        "line": 6
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$after_bracket",
+        "context": "eval $after_bracket",
+        "line": 7
+      },
+      {
+        "message": "code cannot be parsed, cannot scan",
+        "issue_location": "(addr",
+        "context": "log local0. $clients(addr",
+        "line": 9
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$after_variable",
+        "context": "eval $after_variable",
+        "line": 10
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$after_brace_brace",
+        "context": "eval $after_brace_brace ",
+        "line": 12
+      },
+      {
+        "message": "code cannot be parsed, cannot scan",
+        "issue_location": "{",
+        "context": "when HTTP_RESPONSE {",
+        "line": 15
+      }
+    ]
+  }
+]

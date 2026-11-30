@@ -1,62 +1,117 @@
+use std::net::SocketAddr;
+use std::sync::Arc;
+
 use axum::{
-    routing::post,
-    http::StatusCode,
-    response::{IntoResponse, Json},
-    extract::{DefaultBodyLimit, Query, Multipart},
+    extract::{DefaultBodyLimit, Multipart, Query},
+    http::{StatusCode, header},
+    response::{Html, IntoResponse, Json, Response},
+    routing::{get, post},
     Router,
 };
 use serde::{Deserialize, Serialize};
-use std::net::SocketAddr;
-use std::panic::{catch_unwind, AssertUnwindSafe};
-use tokio::net::TcpListener;
-use tower_http::trace::{TraceLayer, DefaultMakeSpan};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
+use tower_http::trace::TraceLayer;
+use utoipa::openapi::security::{HttpAuthScheme, HttpBuilder, SecurityScheme};
+use utoipa::{IntoParams, Modify, OpenApi, ToSchema};
 
-use utoipa::{OpenApi, ToSchema, IntoParams};
-use utoipa_rapidoc::RapiDoc;
-use serde_json::json;
+use irulescan::{scan_and_format_results, ScanOptions};
 
-use irulescan::scan_and_format_results;
+use crate::auth::{self, Auth};
+use crate::hostcheck;
+use crate::serve;
 
 mod rapidoc_res;
 use rapidoc_res::RAPIDOC_HTML;
 use rapidoc_res::RAPIDOC_JS;
+
+/// Largest accepted request body
+const BODY_LIMIT: usize = 10 * 1024 * 1024;
 
 #[derive(Serialize, Deserialize, ToSchema, Clone)]
 pub(crate) struct FindingDetail {
     message: String,
     issue_location: String,
     context: String,
+    /// Line where issue_location starts (1-based)
     line: usize,
+}
+
+/// A finding that a "# irulescan: ignore" comment suppresses (show_suppressed).
+#[derive(Serialize, Deserialize, ToSchema, Clone)]
+pub(crate) struct SuppressedFindingDetail {
+    message: String,
+    issue_location: String,
+    context: String,
+    /// Line where issue_location starts (1-based)
+    line: usize,
+    /// "warning" or "dangerous"
+    #[serde(rename = "type")]
+    severity: String,
+    /// Name of the rule the comment names
+    rule: String,
+    /// Line of the suppression comment (1-based)
+    suppression_line: usize,
+    /// Reason given in the comment after "--"
+    reason: String,
 }
 
 #[derive(Deserialize, ToSchema, IntoParams)]
 pub(crate) struct ScanParams {
+    /// Suppress findings of type "warning"
     #[serde(default)]
     no_warn: Option<bool>,
+    /// Exclude entries for iRules with empty results (neither "warning" nor "dangerous" findings present)
     #[serde(default)]
     exclude_empty_findings: Option<bool>,
+    /// Suppress "command is unknown" warnings
+    #[serde(default)]
+    exclude_unknown_commands: Option<bool>,
+    /// Suppress warnings about commands named in security advisories
+    #[serde(default)]
+    exclude_advisories: Option<bool>,
+    /// Report findings even where a "# irulescan: ignore" comment suppresses them
+    #[serde(default)]
+    no_suppressions: Option<bool>,
+    /// Add a "suppressed" list with the findings that "# irulescan: ignore" comments suppress
+    #[serde(default)]
+    show_suppressed: Option<bool>,
 }
 
-#[derive(Deserialize, ToSchema, IntoParams)]
-pub(crate) struct ScanFilesParams {
-    #[serde(default)]
-    no_warn: Option<bool>,
-    #[serde(default)]
-    exclude_empty_findings: Option<bool>,
+impl ScanParams {
+    /// The scan options; Err when options that contradict each other are combined.
+    fn options(&self) -> Result<ScanOptions, Response> {
+        let options = ScanOptions {
+            no_warn: self.no_warn.unwrap_or(false),
+            exclude_empty_findings: self.exclude_empty_findings.unwrap_or(false),
+            exclude_unknown_commands: self.exclude_unknown_commands.unwrap_or(false),
+            exclude_advisories: self.exclude_advisories.unwrap_or(false),
+            no_suppressions: self.no_suppressions.unwrap_or(false),
+            show_suppressed: self.show_suppressed.unwrap_or(false),
+        };
+        if options.no_suppressions && options.show_suppressed {
+            let message = "no_suppressions and show_suppressed cannot be combined";
+            return Err((StatusCode::BAD_REQUEST, message).into_response());
+        }
+        Ok(options)
+    }
 }
 
 #[derive(Serialize, ToSchema)]
 pub(crate) struct ScanBodyResponseEntry {
     warning: Vec<FindingDetail>,
     dangerous: Vec<FindingDetail>,
+    /// Only with show_suppressed
+    #[serde(skip_serializing_if = "Option::is_none")]
+    suppressed: Option<Vec<SuppressedFindingDetail>>,
 }
 
-#[derive(Serialize, ToSchema)]
+#[derive(Serialize, Deserialize, ToSchema)]
 pub(crate) struct ScanFilesResponseEntry {
     filepath: String,
     warning: Vec<FindingDetail>,
     dangerous: Vec<FindingDetail>,
+    /// Only with show_suppressed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    suppressed: Option<Vec<SuppressedFindingDetail>>,
 }
 
 #[allow(dead_code)]
@@ -66,12 +121,41 @@ pub(crate) struct IruleFile {
     file: String,
 }
 
+/// Documents the bearer token in the OpenAPI description, as the server was configured.
+struct BearerTokenScheme(String);
+
+impl BearerTokenScheme {
+    fn new(auth: Option<&Auth>) -> Self {
+        let description = match auth {
+            None => "Not required: the server was started without authentication.".to_string(),
+            Some(auth) => match auth.oauth() {
+                Some(oauth) => format!(
+                    "An OAuth 2.1 access token (JWT) issued by {} for {}, or a token configured on the server.",
+                    oauth.issuer(),
+                    oauth.resource().public_url().as_str()
+                ),
+                None => "A token configured on the server.".to_string(),
+            },
+        };
+        Self(description)
+    }
+}
+
+impl Modify for BearerTokenScheme {
+    fn modify(&self, openapi: &mut utoipa::openapi::OpenApi) {
+        let scheme = HttpBuilder::new().scheme(HttpAuthScheme::Bearer).description(Some(self.0.clone())).build();
+        openapi
+            .components
+            .get_or_insert_with(Default::default)
+            .add_security_scheme("bearer_token", SecurityScheme::Http(scheme));
+    }
+}
+
 #[derive(OpenApi)]
 #[openapi(
     info(
         description = "irulescan - security analyzer for iRules",
         title = "irulescan API",
-        version = "3.0.0",
         license(name = "MIT"),
     ),
     paths(
@@ -79,7 +163,7 @@ pub(crate) struct IruleFile {
         scan_files_handler,
     ),
     components(
-        schemas(ScanParams, ScanFilesParams, ScanBodyResponseEntry, ScanFilesResponseEntry, FindingDetail, IruleFile)
+        schemas(ScanParams, ScanBodyResponseEntry, ScanFilesResponseEntry, FindingDetail, SuppressedFindingDetail, IruleFile)
     ),
     tags(
         (name = "irulescan", description = "irulescan API - security analyzer for iRules",
@@ -87,6 +171,33 @@ pub(crate) struct IruleFile {
     ),
 )]
 struct ApiDoc;
+
+/// Scans one script off the async runtime. The result is None when the script has no findings
+/// and empty results are excluded. Err carries the message of a scanner panic.
+async fn scan_script(name: String, source: String, options: ScanOptions) -> Result<Option<ScanFilesResponseEntry>, String> {
+    let entry = guarded(move || {
+        let results = scan_and_format_results(&vec![(name, source)], &options);
+        results.as_array().and_then(|entries| entries.first()).cloned()
+    })
+    .await?;
+    entry.map(serde_json::from_value).transpose().map_err(|e| e.to_string())
+}
+
+/// Runs blocking work off the async runtime; Err carries the message of a panic.
+async fn guarded<T, F>(work: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+{
+    tokio::task::spawn_blocking(work).await.map_err(|join_error| match join_error.try_into_panic() {
+        Ok(payload) => payload
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| payload.downcast_ref::<String>().cloned())
+            .unwrap_or_else(|| "Unknown panic reason".to_string()),
+        Err(other) => other.to_string(),
+    })
+}
 
 #[utoipa::path(
     post,
@@ -102,57 +213,31 @@ struct ApiDoc;
     ),
     responses(
         (status = 200, description = "Returns the irulescan result.", body = ScanBodyResponseEntry),
+        (status = 400, description = "no_suppressions and show_suppressed were combined.", body = String),
+        (status = 401, description = "A bearer token is required and was missing or wrong.", body = String),
+        (status = 403, description = "The access token lacks a required scope, or the Host or Origin header is not allowed.", body = String),
         (status = 500, description = "Internal server error during scan.", body = String)
     ),
+    security((), ("bearer_token" = [])),
 )]
-async fn scan_handler(
-    Query(params): Query<ScanParams>,
-    body: String,
-) -> impl IntoResponse {
-    let script_in = body;
-    let no_warn = params.no_warn.unwrap_or(false);
-    let exclude_empty_findings = params.exclude_empty_findings.unwrap_or(false);
-
-    let result = catch_unwind(AssertUnwindSafe(|| {
-        let script = irulescan::preprocess_script(&script_in);
-        let preprocessed_scripts = vec![("request_body".to_string(), script)];
-        scan_and_format_results(&preprocessed_scripts, no_warn, exclude_empty_findings)
-    }));
-
-    match result {
-        Ok(scan_results) => {
-            // Extract results for the single "request_body" entry
-            let result_obj = scan_results
-                .as_array()
-                .and_then(|arr| arr.get(0))
-                .cloned()
-                .unwrap_or_else(|| json!({"warning": [], "dangerous": []})); // Default if empty
-
-            // Safely extract warning and dangerous fields
-            let warning: Vec<FindingDetail> = serde_json::from_value(
-                result_obj.get("warning").cloned().unwrap_or_else(|| json!([]))
-            ).unwrap_or_default();
-
-            let dangerous: Vec<FindingDetail> = serde_json::from_value(
-                result_obj.get("dangerous").cloned().unwrap_or_else(|| json!([]))
-            ).unwrap_or_default();
-
-            (StatusCode::OK, Json(ScanBodyResponseEntry { warning, dangerous })).into_response()
+async fn scan_handler(Query(params): Query<ScanParams>, body: String) -> Response {
+    let options = match params.options() {
+        Ok(options) => options,
+        Err(response) => return response,
+    };
+    match scan_script("request_body".to_string(), body, options).await {
+        Ok(entry) => {
+            let (warning, dangerous, suppressed) = entry.map(|e| (e.warning, e.dangerous, e.suppressed)).unwrap_or_default();
+            let suppressed = suppressed.or_else(|| options.show_suppressed.then(Vec::new));
+            Json(ScanBodyResponseEntry { warning, dangerous, suppressed }).into_response()
         }
-        Err(panic_payload) => {
-            let error_message = if let Some(s) = panic_payload.downcast_ref::<&str>() {
-                format!("Internal server error during scan: {}", s)
-            } else if let Some(s) = panic_payload.downcast_ref::<String>() {
-                format!("Internal server error during scan: {}", s)
-            } else {
-                "Internal server error during scan: Unknown panic reason".to_string()
-            };
-            tracing::error!("Panic: {}", error_message);
-            (StatusCode::INTERNAL_SERVER_ERROR, error_message).into_response()
+        Err(reason) => {
+            let message = format!("Internal server error during scan: {reason}");
+            tracing::error!("{message}");
+            (StatusCode::INTERNAL_SERVER_ERROR, message).into_response()
         }
     }
 }
-
 
 #[utoipa::path(
     post,
@@ -160,7 +245,7 @@ async fn scan_handler(
     tag = "irulescan",
     description = "Scan iRule files for security issues.",
     params(
-        ScanFilesParams
+        ScanParams
     ),
     request_body(
         description = "iRule files to scan",
@@ -169,151 +254,116 @@ async fn scan_handler(
     ),
     responses(
         (status = 200, description = "Returns the irulescan result for all submitted files.", body = [ScanFilesResponseEntry]),
+        (status = 400, description = "The multipart request could not be read, or no_suppressions and show_suppressed were combined.", body = String),
+        (status = 401, description = "A bearer token is required and was missing or wrong.", body = String),
+        (status = 403, description = "The access token lacks a required scope, or the Host or Origin header is not allowed.", body = String),
         (status = 500, description = "Internal server error during scan of one or more files.", body = String)
-    )
+    ),
+    security((), ("bearer_token" = [])),
 )]
-async fn scan_files_handler(
-    Query(params): Query<ScanFilesParams>,
-    mut multipart: Multipart,
-) -> impl IntoResponse {
-    let no_warn = params.no_warn.unwrap_or(false);
-    let exclude_empty_findings = params.exclude_empty_findings.unwrap_or(false);
+async fn scan_files_handler(Query(params): Query<ScanParams>, mut multipart: Multipart) -> Response {
+    let options = match params.options() {
+        Ok(options) => options,
+        Err(response) => return response,
+    };
     let mut response_files: Vec<ScanFilesResponseEntry> = Vec::new();
-    let mut panic_occurred = false;
-    let mut first_panic_message = String::new();
 
-    while let Some(field) = multipart.next_field().await.unwrap() {
-        let name = field.file_name().unwrap_or_else(|| field.name().unwrap_or("unknown_file")).to_string();
-        let data = field.bytes().await.unwrap();
-
-        let script_in = match String::from_utf8(data.to_vec()) {
-            Ok(s) => s,
+    loop {
+        let field = match multipart.next_field().await {
+            Ok(Some(field)) => field,
+            Ok(None) => break,
+            Err(e) => return (e.status(), format!("Invalid multipart request: {}", e.body_text())).into_response(),
+        };
+        let name = field.file_name().or(field.name()).unwrap_or("unknown_file").to_string();
+        let data = match field.bytes().await {
+            Ok(data) => data,
+            Err(e) => return (e.status(), format!("Invalid multipart request: {}", e.body_text())).into_response(),
+        };
+        let source = match String::from_utf8(data.to_vec()) {
+            Ok(source) => source,
             Err(e) => {
                 tracing::warn!("Skipping file '{}': Invalid UTF-8 sequence: {}", name, e);
                 continue;
             }
         };
-
-        if script_in.is_empty() {
+        if source.is_empty() {
             tracing::info!("Skipping empty file '{}'", name);
-             if !exclude_empty_findings {
-                 response_files.push(ScanFilesResponseEntry {
-                    filepath: name,
-                    warning: vec![],
-                    dangerous: vec![],
-                });
+            if !options.exclude_empty_findings {
+                let suppressed = options.show_suppressed.then(Vec::new);
+                response_files.push(ScanFilesResponseEntry { filepath: name, warning: vec![], dangerous: vec![], suppressed });
             }
             continue;
         }
-
-        let result = catch_unwind(AssertUnwindSafe(|| {
-            let script = irulescan::preprocess_script(&script_in);
-            let preprocessed_scripts = vec![(name.clone(), script)];
-            scan_and_format_results(&preprocessed_scripts, no_warn, exclude_empty_findings)
-        }));
-
-        match result {
-            Ok(scan_results_json) => {
-                if let Some(file_results_obj) = scan_results_json.as_array().and_then(|arr| arr.get(0)).cloned() {
-                    let warning: Vec<FindingDetail> = serde_json::from_value(file_results_obj.get("warning").cloned().unwrap_or_else(|| json!([]))).unwrap_or_default();
-                    let dangerous: Vec<FindingDetail> = serde_json::from_value(file_results_obj.get("dangerous").cloned().unwrap_or_else(|| json!([]))).unwrap_or_default();
-
-                    // Add result even if findings are empty, unless exclude_empty_findings is true
-                     if !exclude_empty_findings || !warning.is_empty() || !dangerous.is_empty() {
-                        response_files.push(ScanFilesResponseEntry {
-                            filepath: name,
-                            warning,
-                            dangerous,
-                        });
-                    }
-                } else if !exclude_empty_findings {
-                     // Handle case where scan_and_format_results returned empty array but we don't exclude empty
-                     response_files.push(ScanFilesResponseEntry {
-                            filepath: name,
-                            warning: vec![],
-                            dangerous: vec![],
-                        });
-                }
-            }
-            Err(panic_payload) => {
-                panic_occurred = true;
-                let error_message = if let Some(s) = panic_payload.downcast_ref::<&str>() {
-                    format!("Panic during scan of file '{}': {}", name, s)
-                } else if let Some(s) = panic_payload.downcast_ref::<String>() {
-                    format!("Panic during scan of file '{}': {}", name, s)
-                } else {
-                    format!("Panic during scan of file '{}': Unknown reason", name)
-                };
-                tracing::error!("{}", error_message);
-                if first_panic_message.is_empty() {
-                    first_panic_message = error_message;
-                }
-                // Break while loop on first panic and proceed to return error
-                break;
+        match scan_script(name.clone(), source, options).await {
+            Ok(Some(entry)) => response_files.push(entry),
+            Ok(None) => {}
+            Err(reason) => {
+                // the first failure ends the request
+                let message = format!("Panic during scan of file '{name}': {reason}");
+                tracing::error!("{message}");
+                return (StatusCode::INTERNAL_SERVER_ERROR, message).into_response();
             }
         }
     }
 
-    if panic_occurred {
-        (StatusCode::INTERNAL_SERVER_ERROR, first_panic_message).into_response()
-    } else {
-        (StatusCode::OK, Json(response_files)).into_response()
-    }
+    Json(response_files).into_response()
 }
 
-pub(crate) async fn run_apiserver(listen_addr: SocketAddr) {
-    tracing_subscriber::registry()
-        .with(tracing_subscriber::EnvFilter::new(
-            std::env::var("IRULESCAN_LOG")
-                .unwrap_or_else(|_| "info".into()),
-        ))
-        .with(tracing_subscriber::fmt::layer())
-        .init();
-    // API routes and Rapidoc
-    let apirouter = Router::new()
-        .merge(RapiDoc::with_openapi("/openapi.json", ApiDoc::openapi()).path("/").custom_html(RAPIDOC_HTML))
-        // serve javascript for Rapidoc (/rapidoc.js", RAPIDOC_JS)
-        .route("/rapidoc.js", axum::routing::get(|| async {
-            ([(axum::http::header::CONTENT_TYPE, "text/javascript; charset=utf-8")], RAPIDOC_JS)
-        }))
-        // API endpoints
+/// The API routes behind the Host/Origin check and the optional authentication, plus the
+/// documentation and, with OAuth, the protected resource metadata.
+pub(crate) fn router(auth: Option<Arc<Auth>>, policy: Arc<hostcheck::Policy>) -> Result<Router, String> {
+    let mut openapi = ApiDoc::openapi();
+    BearerTokenScheme::new(auth.as_deref()).modify(&mut openapi);
+    let openapi = serde_json::to_string(&openapi).map_err(|e| format!("cannot write the OpenAPI description: {e}"))?;
+    let metadata = auth.as_ref().and_then(|a| a.oauth()).map(|oauth| oauth.resource().routes()).unwrap_or_default();
+
+    let api = Router::new()
         .route("/scan", post(scan_handler))
         .route("/scan/", post(scan_handler)) // trailing slash variant
         .route("/scanfiles", post(scan_files_handler))
         .route("/scanfiles/", post(scan_files_handler)) // trailing slash variant
-        .layer(TraceLayer::new_for_http()
-            .make_span_with(DefaultMakeSpan::new().include_headers(true))
-        )
-        .layer(DefaultBodyLimit::max(10 * 1024 * 1024)); // 10MB limit
+        .layer(DefaultBodyLimit::max(BODY_LIMIT));
 
+    // The documentation is static and served from the binary, it stays readable without a token.
+    let docs = Router::new()
+        .route("/", get(|| async { Html(RAPIDOC_HTML.replace("$specUrl", "/openapi.json")) }))
+        .route(
+            "/rapidoc.js",
+            get(|| async { ([(header::CONTENT_TYPE, "text/javascript; charset=utf-8")], RAPIDOC_JS) }),
+        )
+        .route("/openapi.json", get(move || async move { ([(header::CONTENT_TYPE, "application/json")], openapi) }));
+
+    // Host and Origin come first, so that a foreign Host is refused before anything else is
+    // answered, the documentation and unknown paths included; the metadata is exempt. Merging
+    // keeps the fallback of the router merged in, so the checked router goes second to keep its
+    // checked fallback. The trace layer is the outermost. Request headers are not logged, they
+    // can carry the token.
+    let checked = hostcheck::protect(docs.merge(auth::protect(api, auth)), policy);
+    Ok(metadata.merge(checked).layer(TraceLayer::new_for_http()))
+}
+
+pub(crate) async fn run_apiserver(
+    listen_addr: SocketAddr,
+    auth: Option<Arc<Auth>>,
+    policy: Arc<hostcheck::Policy>,
+) -> Result<(), String> {
     tracing::info!("irulescan OpenAPI listening on http://{}", listen_addr);
     tracing::info!("RapiDoc UI available at /");
     tracing::info!("OpenAPI 3.1 spec available at /openapi.json");
+    serve::log_auth(auth.as_deref());
+    tracing::info!("{}", policy.describe());
+    serve::serve(listen_addr, router(auth, policy)?, true).await
+}
 
-    let listener = match TcpListener::bind(listen_addr).await {
-        Ok(l) => l,
-        Err(e) => {
-            tracing::error!("Failed to bind to address {}: {}", listen_addr, e);
-            std::process::exit(1);
-        }
-    };
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let server = axum::serve(listener, apirouter);
-
-    match tokio::select! {
-        result = server => {
-            if let Err(e) = result {
-                tracing::error!("Failed to start irulescan API server: {}", e);
-                Err(e)
-            } else {
-                Ok(())
-            }
-        }
-        _ = tokio::signal::ctrl_c() => {
-            Ok(())
-        }
-    } {
-        Err(_) => std::process::exit(1),
-        Ok(_) => {},
+    #[tokio::test]
+    async fn scanner_panic_is_an_error_with_its_message() {
+        assert_eq!(guarded(|| -> () { panic!("static message") }).await, Err("static message".to_string()));
+        let detail = 42;
+        assert_eq!(guarded(move || -> () { panic!("formatted {detail}") }).await, Err("formatted 42".to_string()));
+        assert_eq!(guarded(|| 7).await, Ok(7));
     }
 }

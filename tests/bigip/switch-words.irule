@@ -1,0 +1,17 @@
+when HTTP_REQUEST {
+    # patterns and bodies as separate words: reported, and the bodies are scanned
+    switch -- [HTTP::uri] /a { eval $a } /b - /c { log local0. [expr $c] } default { pool p }
+    # patterns from variables, as F5's own system iRules write them
+    switch -glob -- [HTTP::host] $static::host_a {
+        HTTP::redirect https://a.example
+    } $static::host_b {
+        if $b { log local0. b }
+    }
+    switch -regexp -- [HTTP::uri] ^/d{256} { log local0. d } ^/e { regexp {x} $e }
+    # an odd number of words: badly formed, nothing in it is scanned
+    switch -- [HTTP::uri] /f { eval $f } /g
+    # nothing after the string
+    switch -- [HTTP::uri]
+    # the braced form
+    switch -- [HTTP::uri] { /h { eval $h } default { } }
+}

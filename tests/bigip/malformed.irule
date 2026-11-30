@@ -1,0 +1,24 @@
+when CLIENT_ACCEPTED {
+    switch
+    unset
+    class
+    class match
+    after
+    after cancel
+    regexp
+    regexp -all
+    regsub
+    table
+    table set
+    if
+    if { 1 } { } elseif
+    while
+    for
+    foreach
+    catch
+    proc
+    eval
+    expr
+}
+when
+when HTTP_REQUEST

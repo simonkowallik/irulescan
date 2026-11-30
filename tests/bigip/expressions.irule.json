@@ -1,0 +1,44 @@
+[
+  {
+    "filepath": "expressions.irule",
+    "warning": [
+      {
+        "message": "math function is not available in iRules",
+        "issue_location": "min",
+        "context": "expr { min(1, 2) }",
+        "line": 6
+      },
+      {
+        "message": "math function is not available in iRules",
+        "issue_location": "sqrt",
+        "context": "expr { sqrt(4) + pow(2, 3) }",
+        "line": 7
+      },
+      {
+        "message": "expression cannot be parsed, cannot scan",
+        "issue_location": "{ $a in $list }",
+        "context": "if { $a in $list } { }",
+        "line": 8
+      },
+      {
+        "message": "expression cannot be parsed, cannot scan",
+        "issue_location": "{ 1 orange 0 }",
+        "context": "if { 1 orange 0 } { }",
+        "line": 9
+      },
+      {
+        "message": "expression cannot be parsed, cannot scan",
+        "issue_location": "{ 2 ** 3 }",
+        "context": "if { 2 ** 3 } { }",
+        "line": 10
+      },
+      {
+        "message": "expression cannot be parsed, cannot scan",
+        "issue_location": "{ $a lt $b }",
+        "context": "if { $a lt $b } { }",
+        "line": 11
+      }
+    ],
+    "dangerous": []
+  }
+]

@@ -1,7 +1,21 @@
 [
   {
     "filepath": "test5.irule",
-    "warning": [],
-    "dangerous": []
+    "warning": [
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "4",
+        "context": "expr 4",
+        "line": 3
+      }
+    ],
+    "dangerous": [
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{4}",
+        "context": "switch    {4}{   {4}{log local0. [expr 4]} }   ",
+        "line": 2
+      }
+    ]
   }
 ]

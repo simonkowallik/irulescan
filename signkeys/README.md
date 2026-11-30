@@ -40,3 +40,14 @@ The following checks were performed on each of these signatures:
         logIndex: 264745373
         logID: c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d
 ```
+
+## Verifying Release Files
+
+Releases from 3.1.0 on attach the file `sha256sums.txt` with the checksums of all release files (the statically linked binaries and the package archives) and its signature `sha256sums.txt.cosign.bundle`. Download them next to the files to check:
+
+```bash
+cosign verify-blob --key cosign.pub --bundle sha256sums.txt.cosign.bundle sha256sums.txt
+sha256sum --check --ignore-missing sha256sums.txt
+```
+
+The first command verifies that the checksums were signed with the cosign key, the second that the downloaded files match them.

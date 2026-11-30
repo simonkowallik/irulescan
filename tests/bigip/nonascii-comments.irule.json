@@ -1,0 +1,56 @@
+[
+  {
+    "filepath": "nonascii-comments.irule",
+    "warning": [
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# a comment before the first event: café",
+        "context": "# a comment before the first event: café",
+        "line": 1
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "{\n    # inside a body: über\n    log local0. ok ;# after a command: – dash\n    # a comment line that continues \\\n      on the next line é\n    # irulescan: ignore non-ascii-characters -- the comment is in German\n    # Grüße\n    log local0. \"token é\"\n}",
+        "context": "when HTTP_REQUEST {    # inside a body: über    log local0. ok ;# after a command: – dash    # a comment line that continues \\      on the next line é    # irulescan: ignore non-ascii-characters - <truncated>",
+        "line": 3
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "\n    # inside a body: über\n    log local0. ok ;# after a command: – dash\n    # a comment line that continues ",
+        "context": "when HTTP_REQUEST {    # inside a body: über    log local0. ok ;# after a command: – dash    # a comment line that continues \\      on the next line é    # irulescan: ignore non-ascii-characters - <truncated>",
+        "line": 3
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "on the next line é\n    # irulescan: ignore non-ascii-characters -- the comment is in German\n    # Grüße\n    log local0. \"token é\"\n",
+        "context": "when HTTP_REQUEST {    # inside a body: über    log local0. ok ;# after a command: – dash    # a comment line that continues \\      on the next line é    # irulescan: ignore non-ascii-characters - <truncated>",
+        "line": 7
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# inside a body: über",
+        "context": "# inside a body: über",
+        "line": 4
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# after a command: – dash",
+        "context": "# after a command: – dash",
+        "line": 5
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "on the next line é",
+        "context": "on the next line é",
+        "line": 7
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "# after the last event  (no-break space)",
+        "context": "# after the last event  (no-break space)",
+        "line": 12
+      }
+    ],
+    "dangerous": []
+  }
+]

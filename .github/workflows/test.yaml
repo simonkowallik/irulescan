@@ -1,106 +1,68 @@
 name: irulescan tests
 
+# Tests the published container images of a release: the images tagged with its version, from
+# both registries, on x86_64 and aarch64, with the tests of the release tag
+# (tests/run-release-tests.sh: signature check with signkeys/cosign.pub, then
+# tests/run-image-tests.sh).
 on:
-  workflow_dispatch:
   release:
     types: [released]
-  push:
-    branches:
-      - "main"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "release to test (X.Y.Z), empty: the latest release"
+        required: false
   repository_dispatch:
     types: [start-scheduled-test]
 
+permissions:
+  contents: read
+
 jobs:
-  build:
-    strategy:
-      matrix:
-        containers:
-          - image: docker.io/simonkowallik/irulescan:latest
-            tag: latest
-            registry: docker.io
-          - image: docker.io/simonkowallik/irulescan:mcpserver
-            tag: mcpserver
-            registry: docker.io
-          - image: docker.io/simonkowallik/irulescan:apiserver
-            tag: apiserver
-            registry: docker.io
-          - image: ghcr.io/simonkowallik/irulescan:latest
-            tag: latest
-            registry: ghcr.io
-          - image: ghcr.io/simonkowallik/irulescan:mcpserver
-            tag: mcpserver
-            registry: ghcr.io
-          - image: ghcr.io/simonkowallik/irulescan:apiserver
-            tag: apiserver
-            registry: ghcr.io
+  version:
+    name: release to test
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-
-      - name: Install jd
+      - name: Release version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          go install github.com/josephburnett/jd@v1.9.1
-          echo "$HOME/go/bin" >> $GITHUB_PATH
+          version="${RELEASE_TAG:-$INPUT_VERSION}"
+          if [ -z "$version" ]; then
+            version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          if ! echo "$version" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+$'; then
+            echo "not a release version: '$version'"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "testing release $version"
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+  images:
+    name: ${{ matrix.registry }} on ${{ matrix.runner }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+        registry: [docker.io, ghcr.io]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout the release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.version }}
+          persist-credentials: false
 
-      - name: Run container test on single file
-        if: ${{ matrix.containers.tag == 'latest' }}
-        run: |
-          cat tests/basic/dangerous.tcl | docker run --rm -i -v "$PWD/tests:/scandir/tests" \
-              ${{ matrix.containers.image }} check -r 'tests/basic/dangerous.tcl.stdin.json' -
-
-      - name: Run container tests on directory
-        if: ${{ matrix.containers.tag == 'latest' }}
-        run: |
-          docker run --rm -v ${PWD}/tests/basic:/scandir \
-            ${{ matrix.containers.image }} | \
-            jq 'del(.[] | select(.filepath == "all.tcl"))' \
-            > output.json
-          jd -mset output.json tests/basic/irulescan.json || exit 1
-
-      - name: Start apiserver in background
-        if: ${{ matrix.containers.tag == 'apiserver' }}
-        run: |
-          docker run --rm -p 8000:8000 -d \
-            ${{ matrix.containers.image }}
-          sleep 10
-
-      - name: Run apiserver scanfiles test
-        if: ${{ matrix.containers.tag == 'apiserver' }}
-        run: |
-          curl -s http://localhost:8000/scanfiles/ \
-          -F 'file=@tests/basic/ok.tcl' \
-          -F 'file=@tests/basic/warning.tcl' \
-          -F 'file=@tests/basic/dangerous.tcl' > output.json
-          jd -mset output.json tests/basic/irulescan.json || exit 1
-
-      - name: Run apiserver scan test
-        if: ${{ matrix.containers.tag == 'apiserver' }}
-        run: |
-          curl -s http://localhost:8000/scan/ \
-          --data-binary '@tests/basic/dangerous.tcl' > output.json
-          jd -mset output.json tests/basic/dangerous.tcl.stdin.json || exit 1
-
-      - name: Start mcpserver in background
-        if: ${{ matrix.containers.tag == 'mcpserver' }}
-        run: |
-          docker run --rm -p 8000:8000 -d \
-            ${{ matrix.containers.image }}
-          sleep 10
-
-      - name: Check mcpserver
-        if: ${{ matrix.containers.tag == 'mcpserver' }}
-        run: |
-          curl -s http://localhost:8000/ \
-            -X POST \
-            -H "Accept: text/event-stream, application/json" \
-            -H "Content-Type: application/json" \
-            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"roots":{"listChanged":true},"sampling":{},"elicitation":{}},"clientInfo":{"name":"curl-client-test","version":"0.0.0-curl-client"}}}' \
-            -o /dev/null \
-            -w "%{http_code}\n" | grep -q 200
+      - name: Signatures and image tests
+        env:
+          REPOSITORY: ${{ matrix.registry }}/simonkowallik/irulescan
+          VERSION: ${{ needs.version.outputs.version }}
+        run: tests/run-release-tests.sh "$REPOSITORY" "$VERSION"

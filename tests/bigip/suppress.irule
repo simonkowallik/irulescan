@@ -1,0 +1,29 @@
+when HTTP_REQUEST {
+    # irulescan: ignore unsafe-expression -- the value is a number checked above
+    expr $count + 1
+    eval $cmd ;# irulescan: ignore unsafe-code-block -- trusted admin input
+    # irulescan: ignore missing-options-terminator, unknown-command
+    switch [HTTP::host] {
+        a { eval $arm_body_is_not_covered }
+    }
+    # irulescan: ignore all -- all never hides code that is not scanned
+    if {1}
+    # IRULESCAN: Ignore Unknown-Command
+    my_custom_command [eval $substitution_with_other_rule]
+    # irulescan: ignore no-such-rule -- an unknown name has no effect
+    eval $still_reported
+
+    # irulescan: ignore unsafe-code-block -- covers the commands of a substitution
+    set lowered [string tolower [eval $in_substitution]]
+    # irulescan:ignore unsafe-code-block
+    if {$a} {
+        eval $if_body_is_not_covered
+    }
+    # irulescan: ignore unsafe-code-block,unsafe-expression -- a blank line may follow
+
+    eval $blank_line_between
+    ## irulescan: ignore literal-expected -- two hash characters
+    proc $name {} {}
+    # a comment that only mentions irulescan: ignore unsafe-code-block
+    eval $not_a_directive
+}

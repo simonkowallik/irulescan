@@ -1,0 +1,14 @@
+[
+  {
+    "filepath": "7.tcl",
+    "warning": [
+      {
+        "message": "math function is not available in iRules",
+        "issue_location": "SomeInvalidOperator",
+        "context": "expr { SomeInvalidOperator() }",
+        "line": 2
+      }
+    ],
+    "dangerous": []
+  }
+]

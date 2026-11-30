@@ -1,0 +1,136 @@
+[
+  {
+    "filepath": "suppress.irule",
+    "warning": [],
+    "dangerous": [
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$arm_body_is_not_covered",
+        "context": "eval $arm_body_is_not_covered ",
+        "line": 7
+      },
+      {
+        "message": "command is badly formed, cannot scan code",
+        "issue_location": "if",
+        "context": "if {1}",
+        "line": 10
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$substitution_with_other_rule",
+        "context": "eval $substitution_with_other_rule",
+        "line": 12
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$still_reported",
+        "context": "eval $still_reported",
+        "line": 14
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$if_body_is_not_covered",
+        "context": "eval $if_body_is_not_covered",
+        "line": 20
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$not_a_directive",
+        "context": "eval $not_a_directive",
+        "line": 28
+      }
+    ],
+    "suppressed": [
+      {
+        "message": "dangerous unsafe expression, use braces `{ .. }`",
+        "issue_location": "$count",
+        "context": "expr $count + 1",
+        "line": 3,
+        "type": "dangerous",
+        "rule": "unsafe-expression",
+        "suppression_line": 2,
+        "reason": "the value is a number checked above"
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "+",
+        "context": "expr $count + 1",
+        "line": 3,
+        "type": "warning",
+        "rule": "unsafe-expression",
+        "suppression_line": 2,
+        "reason": "the value is a number checked above"
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "1",
+        "context": "expr $count + 1",
+        "line": 3,
+        "type": "warning",
+        "rule": "unsafe-expression",
+        "suppression_line": 2,
+        "reason": "the value is a number checked above"
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$cmd",
+        "context": "eval $cmd ;",
+        "line": 4,
+        "type": "dangerous",
+        "rule": "unsafe-code-block",
+        "suppression_line": 4,
+        "reason": "trusted admin input"
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "[HTTP::host]",
+        "context": "switch [HTTP::host] {        a { eval $arm_body_is_not_covered }    }",
+        "line": 6,
+        "type": "dangerous",
+        "rule": "missing-options-terminator",
+        "suppression_line": 5,
+        "reason": ""
+      },
+      {
+        "message": "command is unknown",
+        "issue_location": "my_custom_command",
+        "context": "my_custom_command [eval $substitution_with_other_rule]",
+        "line": 12,
+        "type": "warning",
+        "rule": "unknown-command",
+        "suppression_line": 11,
+        "reason": ""
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$in_substitution",
+        "context": "eval $in_substitution",
+        "line": 17,
+        "type": "dangerous",
+        "rule": "unsafe-code-block",
+        "suppression_line": 16,
+        "reason": "covers the commands of a substitution"
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "$blank_line_between",
+        "context": "eval $blank_line_between",
+        "line": 24,
+        "type": "dangerous",
+        "rule": "unsafe-code-block",
+        "suppression_line": 22,
+        "reason": "a blank line may follow"
+      },
+      {
+        "message": "literal expected, found `$`, use braces `{ .. }`",
+        "issue_location": "$name",
+        "context": "proc $name {} {}",
+        "line": 26,
+        "type": "dangerous",
+        "rule": "literal-expected",
+        "suppression_line": 25,
+        "reason": "two hash characters"
+      }
+    ]
+  }
+]

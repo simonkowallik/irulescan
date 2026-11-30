@@ -1,0 +1,24 @@
+when HTTP_REQUEST {
+    # a quote that is not closed: this line is not scanned, the next one is
+    set greeting "hello
+    eval $after_quote
+    # a bracket that is not closed
+    set path [string tolower [HTTP::path]
+    eval $after_bracket
+    # an array element whose parenthesis is not closed
+    log local0. $clients(addr
+    eval $after_variable
+    # BIG-IP reads a close brace and an open brace without space as two words: scanned
+    if {1}{ eval $after_brace_brace }
+}
+
+when HTTP_RESPONSE {
+    if {[HTTP::status] == 200} {
+        eval $inside_unclosed_block
+    # the close brace of the if is missing: the rest of the file is one unclosed block
+    eval $after_missing_brace
+}
+
+when CLIENT_CLOSED {
+    eval $in_the_next_event
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "filepath": "bigip.conf",
+    "warning": [],
+    "dangerous": [
+      {
+        "message": "dangerous unsafe expression, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "expr [HTTP::uri]",
+        "line": 68
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "[HTTP::header value X-Cmd]",
+        "context": "eval [HTTP::header value X-Cmd]",
+        "line": 108
+      },
+      {
+        "message": "code cannot be parsed, cannot scan",
+        "issue_location": "ltm rule /Common/unterminated {",
+        "context": "ltm rule /Common/unterminated {",
+        "line": 120
+      }
+    ]
+  }
+]

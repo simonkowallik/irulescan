@@ -1,0 +1,16 @@
+when JSON_REQUEST {
+    set root [JSON::root]
+    JSON::get $root
+}
+when SSE_RESPONSE {
+    SSE::field data
+}
+when HTTP_REQUEST {
+    HTTPLOG::disable
+    FOO::bar
+    not_a_command
+    PEM::subscriber config policy
+    expr 1 + 1
+}
+when NOT_AN_EVENT {
+}

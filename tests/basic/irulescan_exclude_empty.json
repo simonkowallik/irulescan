@@ -1,5 +1,186 @@
 [
   {
+    "filepath": "all.tcl",
+    "warning": [
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "{\n    set zero [expr 0 + 0]\n\n    # expr $zero / [set div_by 0]\n\n    expr \"1 + 1\"\n\n    if \"true == true\" {\n    } elseif \"false == true\" {\n    }\n\n    switch [set two 2] \\\n        2 {} \\\n        1 {}\n\n    eval \"expr 3 * 3\"\n\n    if \"[catch \"expr {1/$zero}\"]\" \"\n        [puts \"Caught error\"]\n    \"\n\n    class match -name {name} equals datagroup\n\n    if \"[class match -name {ifname} equals ifdatagroup]\" \"set x 1\"\n\n    regexp -all {[0-7]} $string\n\n    log local0. \"deprecated? [client_addr]\"\n\n    if { 10 }\n    {\n        expr 10\n    }\n    else\n    {\n        expr 11\n    }\n\n    set heiß [expr \"(✨ + 🪵) == 🔥\"]\n}",
+        "context": "when RULE_INIT {    set zero [expr 0 + 0]    # expr $zero / [set div_by 0]    expr \"1 + 1\"    if \"true == true\" {    } elseif \"false == true\" {    }    switch [set two 2] \\        2 {} \\        1 {}   <truncated>",
+        "line": 1
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "1 {}\n\n    eval \"expr 3 * 3\"\n\n    if \"[catch \"expr {1/$zero}\"]\" \"\n        [puts \"Caught error\"]\n    \"\n\n    class match -name {name} equals datagroup\n\n    if \"[class match -name {ifname} equals ifdatagroup]\" \"set x 1\"\n\n    regexp -all {[0-7]} $string\n\n    log local0. \"deprecated? [client_addr]\"\n\n    if { 10 }\n    {\n        expr 10\n    }\n    else\n    {\n        expr 11\n    }\n\n    set heiß [expr \"(✨ + 🪵) == 🔥\"]\n",
+        "context": "when RULE_INIT {    set zero [expr 0 + 0]    # expr $zero / [set div_by 0]    expr \"1 + 1\"    if \"true == true\" {    } elseif \"false == true\" {    }    switch [set two 2] \\        2 {} \\        1 {}   <truncated>",
+        "line": 14
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "0",
+        "context": "expr 0 + 0",
+        "line": 2
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "+",
+        "context": "expr 0 + 0",
+        "line": 2
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "0",
+        "context": "expr 0 + 0",
+        "line": 2
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"1 + 1\"",
+        "context": "expr \"1 + 1\"",
+        "line": 6
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"true == true\"",
+        "context": "if \"true == true\" {    } elseif \"false == true\" {    }",
+        "line": 8
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"false == true\"",
+        "context": "if \"true == true\" {    } elseif \"false == true\" {    }",
+        "line": 9
+      },
+      {
+        "message": "unsafe code block, use braces `{ .. }`",
+        "issue_location": "\"expr 3 * 3\"",
+        "context": "eval \"expr 3 * 3\"",
+        "line": 16
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"[catch \"expr {1/$zero}\"]\"",
+        "context": "if \"[catch \"expr {1/$zero}\"]\" \"        [puts \"Caught error\"]    \"",
+        "line": 18
+      },
+      {
+        "message": "unsafe code block, use braces `{ .. }`",
+        "issue_location": "\"set x 1\"",
+        "context": "if \"[class match -name {ifname} equals ifdatagroup]\" \"set x 1\"",
+        "line": 24
+      },
+      {
+        "message": "command is deprecated",
+        "issue_location": "client_addr",
+        "context": "client_addr",
+        "line": 28
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "10",
+        "context": "expr 10",
+        "line": 32
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "11",
+        "context": "expr 11",
+        "line": 36
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "heiß",
+        "context": "set heiß [expr \"(✨ + 🪵) == 🔥\"]",
+        "line": 39
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "heiß",
+        "context": "set heiß [expr \"(✨ + 🪵) == 🔥\"]",
+        "line": 39
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "[expr \"(✨ + 🪵) == 🔥\"]",
+        "context": "set heiß [expr \"(✨ + 🪵) == 🔥\"]",
+        "line": 39
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "[expr \"(✨ + 🪵) == 🔥\"]",
+        "context": "set heiß [expr \"(✨ + 🪵) == 🔥\"]",
+        "line": 39
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "\"(✨ + 🪵) == 🔥\"",
+        "context": "expr \"(✨ + 🪵) == 🔥\"",
+        "line": 39
+      },
+      {
+        "message": "token contains character(s) outside the standard ascii printable/whitespace set",
+        "issue_location": "(✨ + 🪵) == 🔥",
+        "context": "expr \"(✨ + 🪵) == 🔥\"",
+        "line": 39
+      },
+      {
+        "message": "unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"(✨ + 🪵) == 🔥\"",
+        "context": "expr \"(✨ + 🪵) == 🔥\"",
+        "line": 39
+      }
+    ],
+    "dangerous": [
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "[set two 2]",
+        "context": "switch [set two 2] \\        2 {} \\        1 {}",
+        "line": 12
+      },
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[set two 2]",
+        "context": "switch [set two 2] \\        2 {} \\        1 {}",
+        "line": 12
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "\"expr {1/$zero}\"",
+        "context": "catch \"expr {1/$zero}\"",
+        "line": 18
+      },
+      {
+        "message": "dangerous unsafe code block, use braces `{ .. }`",
+        "issue_location": "\"\n        [puts \"Caught error\"]\n    \"",
+        "context": "if \"[catch \"expr {1/$zero}\"]\" \"        [puts \"Caught error\"]    \"",
+        "line": 18
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{name}",
+        "context": "class match -name {name} equals datagroup",
+        "line": 22
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{ifname}",
+        "context": "class match -name {ifname} equals ifdatagroup",
+        "line": 24
+      },
+      {
+        "message": "dangerous unsafe expression, use braces `{ .. }`",
+        "issue_location": "\"[class match -name {ifname} equals ifdatagroup]\"",
+        "context": "if \"[class match -name {ifname} equals ifdatagroup]\" \"set x 1\"",
+        "line": 24
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{[0-7]}",
+        "context": "regexp -all {[0-7]} $string",
+        "line": 26
+      }
+    ]
+  },
+  {
     "filepath": "dangerous.tcl",
     "warning": [
       {

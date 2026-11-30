@@ -12,7 +12,7 @@
         "message": "unsafe expression, use braces `{ .. }`",
         "issue_location": "2",
         "context": "expr 2",
-        "line": 4
+        "line": 7
       },
       {
         "message": "unsafe expression, use braces `{ .. }`",

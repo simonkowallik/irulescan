@@ -1,0 +1,12 @@
+# a comment before the first event: café
+# only ASCII here
+when HTTP_REQUEST {
+    # inside a body: über
+    log local0. ok ;# after a command: – dash
+    # a comment line that continues \
+      on the next line é
+    # irulescan: ignore non-ascii-characters -- the comment is in German
+    # Grüße
+    log local0. "token é"
+}
+# after the last event  (no-break space)

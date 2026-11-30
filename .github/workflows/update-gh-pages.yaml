@@ -8,29 +8,43 @@ on:
       - 'README.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+# one update at a time: two runs pushing to gh-pages at once would race
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   update-gh-pages-readme:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
-    
+
     steps:
       - name: Checkout main branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          path: main
+          persist-credentials: false
 
-      - name: Configure Git
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
+      # keeps its credentials: the push below needs them
+      - name: Checkout gh-pages branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: gh-pages
 
-      - name: Update existing gh-pages branch
+      - name: Copy README.md to gh-pages
+        working-directory: gh-pages
         run: |
-          mkdir gh-pages
-          cd gh-pages
-          git checkout gh-pages
-          cp ../README.md .
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          cp ../main/README.md README.md
+          # a copy an earlier version of this workflow created by mistake
+          git rm -q --ignore-unmatch gh-pages/README.md
           git add README.md
           if git diff --staged --quiet; then
             echo "No changes to README.md"

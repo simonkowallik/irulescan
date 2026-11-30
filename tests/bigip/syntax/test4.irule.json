@@ -7,7 +7,7 @@
         "message": "dangerous unsafe expression, use braces `{ .. }`",
         "issue_location": "$x",
         "context": "expr $x",
-        "line": 3
+        "line": 6
       }
     ]
   }

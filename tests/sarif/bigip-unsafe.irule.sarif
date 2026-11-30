@@ -1,0 +1,543 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "irulescan",
+          "version": "3.1.0",
+          "informationUri": "https://github.com/simonkowallik/irulescan",
+          "rules": [
+            {
+              "id": "unsafe-expression",
+              "name": "unsafe-expression",
+              "shortDescription": {
+                "text": "expression that is not braced and is substituted twice"
+              },
+              "fullDescription": {
+                "text": "expression that is not braced and is substituted twice"
+              },
+              "help": {
+                "text": "brace the expression: `expr {1 + $one}`, `if {$a eq \"b\"} {..}`, `while {..} {..}`",
+                "markdown": "brace the expression: `expr {1 + $one}`, `if {$a eq \"b\"} {..}`, `while {..} {..}`"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection",
+                  "irule"
+                ],
+                "precision": "high",
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "unsafe-code-block",
+              "name": "unsafe-code-block",
+              "shortDescription": {
+                "text": "script argument that is not braced and is substituted twice"
+              },
+              "fullDescription": {
+                "text": "script argument that is not braced and is substituted twice"
+              },
+              "help": {
+                "text": "brace the script argument of `if`, `eval`, `catch`, `after`, `for`, `foreach`, `proc`, ...",
+                "markdown": "brace the script argument of `if`, `eval`, `catch`, `after`, `for`, `foreach`, `proc`, ..."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection",
+                  "irule"
+                ],
+                "precision": "high",
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "unsafe-switch-body",
+              "name": "unsafe-switch-body",
+              "shortDescription": {
+                "text": "switch patterns and bodies that are not one braced block"
+              },
+              "fullDescription": {
+                "text": "switch patterns and bodies that are not one braced block"
+              },
+              "help": {
+                "text": "write all patterns and bodies as one braced block: `switch -- $x { a {..} default {..} }`",
+                "markdown": "write all patterns and bodies as one braced block: `switch -- $x { a {..} default {..} }`"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection",
+                  "irule"
+                ],
+                "precision": "high",
+                "security-severity": "8.0"
+              }
+            },
+            {
+              "id": "literal-expected",
+              "name": "literal-expected",
+              "shortDescription": {
+                "text": "substitution where the command expects a literal"
+              },
+              "fullDescription": {
+                "text": "substitution where the command expects a literal"
+              },
+              "help": {
+                "text": "use a fixed word or a braced value, never a substitution or a quoted string",
+                "markdown": "use a fixed word or a braced value, never a substitution or a quoted string"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection"
+                ],
+                "precision": "high",
+                "security-severity": "7.0"
+              }
+            },
+            {
+              "id": "missing-options-terminator",
+              "name": "missing-options-terminator",
+              "shortDescription": {
+                "text": "options not ended with `--`, an argument can be read as an option"
+              },
+              "fullDescription": {
+                "text": "options not ended with `--`, an argument can be read as an option"
+              },
+              "help": {
+                "text": "add `--` after the last option of `switch`, `regexp`, `regsub`, `unset`, `class` and `table`",
+                "markdown": "add `--` after the last option of `switch`, `regexp`, `regsub`, `unset`, `class` and `table`"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection"
+                ],
+                "precision": "high",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "unsafe-command",
+              "name": "unsafe-command",
+              "shortDescription": {
+                "text": "command that evaluates its arguments as code"
+              },
+              "fullDescription": {
+                "text": "command that evaluates its arguments as code"
+              },
+              "help": {
+                "text": "restructure without `uplevel` or `history` (a `proc` with parameters, `upvar`)",
+                "markdown": "restructure without `uplevel` or `history` (a `proc` with parameters, `upvar`)"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "injection"
+                ],
+                "precision": "high",
+                "security-severity": "7.5"
+              }
+            },
+            {
+              "id": "deprecated-command",
+              "name": "deprecated-command",
+              "shortDescription": {
+                "text": "command that iRules deprecated"
+              },
+              "fullDescription": {
+                "text": "command that iRules deprecated"
+              },
+              "help": {
+                "text": "use the namespaced replacement, e.g. `HTTP::uri` for `http_uri`",
+                "markdown": "use the namespaced replacement, e.g. `HTTP::uri` for `http_uri`"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "maintainability",
+                  "irule"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "unsupported-command",
+              "name": "unsupported-command",
+              "shortDescription": {
+                "text": "Tcl command that is disabled in iRules"
+              },
+              "fullDescription": {
+                "text": "Tcl command that is disabled in iRules"
+              },
+              "help": {
+                "text": "remove the command, iRules do not provide it",
+                "markdown": "remove the command, iRules do not provide it"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "unknown-command",
+              "name": "unknown-command",
+              "shortDescription": {
+                "text": "command that irulescan does not know"
+              },
+              "fullDescription": {
+                "text": "command that irulescan does not know"
+              },
+              "help": {
+                "text": "check spelling and case, or verify the command against the F5 iRules reference",
+                "markdown": "check spelling and case, or verify the command against the F5 iRules reference"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "unknown-event",
+              "name": "unknown-event",
+              "shortDescription": {
+                "text": "`when` event that irulescan does not know"
+              },
+              "fullDescription": {
+                "text": "`when` event that irulescan does not know"
+              },
+              "help": {
+                "text": "check the event name for a typo",
+                "markdown": "check the event name for a typo"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "badly-formed-command",
+              "name": "badly-formed-command",
+              "shortDescription": {
+                "text": "command with a wrong number or order of arguments, its code is not scanned"
+              },
+              "fullDescription": {
+                "text": "command with a wrong number or order of arguments, its code is not scanned"
+              },
+              "help": {
+                "text": "check the command syntax; code in its arguments is not scanned until it is fixed",
+                "markdown": "check the command syntax; code in its arguments is not scanned until it is fixed"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "correctness"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "non-literal-command",
+              "name": "non-literal-command",
+              "shortDescription": {
+                "text": "command name that is a substitution, the command cannot be scanned"
+              },
+              "fullDescription": {
+                "text": "command name that is a substitution, the command cannot be scanned"
+              },
+              "help": {
+                "text": "call commands by name so the code can be checked",
+                "markdown": "call commands by name so the code can be checked"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "analysis-limitation"
+                ],
+                "precision": "medium",
+                "security-severity": "3.0"
+              }
+            },
+            {
+              "id": "non-ascii-characters",
+              "name": "non-ascii-characters",
+              "shortDescription": {
+                "text": "token or comment with characters outside printable ASCII and white space"
+              },
+              "fullDescription": {
+                "text": "token or comment with characters outside printable ASCII and white space"
+              },
+              "help": {
+                "text": "remove or escape non-ASCII characters (look-alike letters, invisible spaces, smart quotes)",
+                "markdown": "remove or escape non-ASCII characters (look-alike letters, invisible spaces, smart quotes)"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "obfuscation"
+                ],
+                "precision": "medium",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "unknown-math-function",
+              "name": "unknown-math-function",
+              "shortDescription": {
+                "text": "math function that iRule expressions do not provide"
+              },
+              "fullDescription": {
+                "text": "math function that iRule expressions do not provide"
+              },
+              "help": {
+                "text": "use only `abs`, `double`, `int`, `rand`, `round`, `srand` and `wide`",
+                "markdown": "use only `abs`, `double`, `int`, `rand`, `round`, `srand` and `wide`"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "unparsable-expression",
+              "name": "unparsable-expression",
+              "shortDescription": {
+                "text": "braced expression that is not valid iRule expression syntax, it is not scanned"
+              },
+              "fullDescription": {
+                "text": "braced expression that is not valid iRule expression syntax, it is not scanned"
+              },
+              "help": {
+                "text": "fix the expression syntax; its content is not scanned until then",
+                "markdown": "fix the expression syntax; its content is not scanned until then"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "unparsable-code",
+              "name": "unparsable-code",
+              "shortDescription": {
+                "text": "code that cannot be parsed, it is not scanned"
+              },
+              "fullDescription": {
+                "text": "code that cannot be parsed, it is not scanned"
+              },
+              "help": {
+                "text": "add the missing close brace, quote or bracket; the code is not scanned until then",
+                "markdown": "add the missing close brace, quote or bracket; the code is not scanned until then"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "correctness"
+                ],
+                "precision": "high"
+              }
+            },
+            {
+              "id": "security-advisory",
+              "name": "security-advisory",
+              "shortDescription": {
+                "text": "command named as the vulnerable component in an F5 security advisory"
+              },
+              "fullDescription": {
+                "text": "command named as the vulnerable component in an F5 security advisory"
+              },
+              "help": {
+                "text": "check in the K article of the message whether the BIG-IP version is affected",
+                "markdown": "check in the K article of the message whether the BIG-IP version is affected"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "advisory"
+                ],
+                "precision": "low",
+                "security-severity": "5.0"
+              }
+            },
+            {
+              "id": "invalid-regex",
+              "name": "invalid-regex",
+              "shortDescription": {
+                "text": "literal regular expression that does not compile"
+              },
+              "fullDescription": {
+                "text": "literal regular expression that does not compile"
+              },
+              "help": {
+                "text": "fix the pattern (the message gives Tcl's reason): `regexp`, `regsub`, `lsearch -regexp` and `switch -regexp` raise a runtime error for it and `matches_regex` is false for every string; a repetition count may be 255 at most, check a longer length with `string length` instead",
+                "markdown": "fix the pattern (the message gives Tcl's reason): `regexp`, `regsub`, `lsearch -regexp` and `switch -regexp` raise a runtime error for it and `matches_regex` is false for every string; a repetition count may be 255 at most, check a longer length with `string length` instead"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "very-high"
+              }
+            },
+            {
+              "id": "irule-too-large",
+              "name": "irule-too-large",
+              "shortDescription": {
+                "text": "iRule larger than BIG-IP stores"
+              },
+              "fullDescription": {
+                "text": "iRule larger than BIG-IP stores"
+              },
+              "help": {
+                "text": "BIG-IP refuses an iRule of more than 65,519 characters: split it into several rules, for example procs in a library rule called with `call lib::proc`",
+                "markdown": "BIG-IP refuses an iRule of more than 65,519 characters: split it into several rules, for example procs in a library rule called with `call lib::proc`"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "correctness",
+                  "irule"
+                ],
+                "precision": "very-high"
+              }
+            }
+          ]
+        }
+      },
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "description": {
+            "text": "the repository root, or the directory irulescan ran in when --sarif-path-prefix is not given"
+          }
+        }
+      },
+      "artifacts": [
+        {
+          "location": {
+            "uri": "bigip/unsafe.irule",
+            "uriBaseId": "%SRCROOT%"
+          }
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "unsafe-command",
+          "level": "error",
+          "message": {
+            "text": "command is unsafe at `uplevel` in `uplevel`"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bigip/unsafe.irule",
+                  "uriBaseId": "%SRCROOT%",
+                  "index": 0
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        },
+        {
+          "ruleId": "unsafe-command",
+          "level": "error",
+          "message": {
+            "text": "command is unsafe at `history` in `history`"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "bigip/unsafe.irule",
+                  "uriBaseId": "%SRCROOT%",
+                  "index": 0
+                },
+                "region": {
+                  "startLine": 2
+                }
+              }
+            }
+          ],
+          "ruleIndex": 5
+        }
+      ]
+    }
+  ]
+}

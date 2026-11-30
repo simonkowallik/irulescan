@@ -1,0 +1,141 @@
+[
+  {
+    "filepath": "regex.irule",
+    "warning": [
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{^a{256}$}",
+        "context": "regexp -- {^a{256}$} [HTTP::uri]",
+        "line": 4
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{a{1,256}}",
+        "context": "regexp -nocase -- {a{1,256}} [HTTP::uri]",
+        "line": 6
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{a{256,}}",
+        "context": "regexp -all -inline -- {a{256,}} [HTTP::uri]",
+        "line": 7
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{(ab){300}}",
+        "context": "regexp -start 2 -- {(ab){300}} [HTTP::uri] match",
+        "line": 8
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{x{256}}",
+        "context": "regsub -all -- {x{256}} [HTTP::uri] \"\" result",
+        "line": 9
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "\"a\\{256\\}\"",
+        "context": "regexp -- \"a\\{256\\}\" [HTTP::uri]",
+        "line": 15
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "a{256}",
+        "context": "regexp -- a{256} [HTTP::uri]",
+        "line": 17
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{^X-{256}}",
+        "context": "lsearch -regexp [HTTP::header names] {^X-{256}}",
+        "line": 24
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{^/a{256}}",
+        "context": "switch -regexp -- [HTTP::uri] {        {^/a{256}} { log local0. a }        \"^/b\\\\{256\\\\}\" { log local0. b }        ^/c{256} - {^/d{255}} { log local0. d }        default { log local0. other }    }",
+        "line": 29
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "^/c{256}",
+        "context": "switch -regexp -- [HTTP::uri] {        {^/a{256}} { log local0. a }        \"^/b\\\\{256\\\\}\" { log local0. b }        ^/c{256} - {^/d{255}} { log local0. d }        default { log local0. other }    }",
+        "line": 31
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "^/e{256}",
+        "context": "switch -regexp -- [HTTP::uri] ^/e{256} { log local0. e } default { log local0. other }",
+        "line": 35
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{^/f{256}}",
+        "context": "if { [HTTP::uri] matches_regex {^/f{256}} } { log local0. f }",
+        "line": 37
+      },
+      {
+        "message": "regular expression does not compile: parentheses () not balanced",
+        "issue_location": "{^/i(}",
+        "context": "regexp -- {^/i(} [HTTP::uri]",
+        "line": 43
+      },
+      {
+        "message": "regular expression does not compile: parentheses () not balanced",
+        "issue_location": "{^/j)}",
+        "context": "regexp -- {^/j)} [HTTP::uri]",
+        "line": 44
+      },
+      {
+        "message": "regular expression does not compile: brackets [] not balanced",
+        "issue_location": "{^/k[}",
+        "context": "regexp -- {^/k[} [HTTP::uri]",
+        "line": 45
+      },
+      {
+        "message": "regular expression does not compile: quantifier operand invalid",
+        "issue_location": "{^/l**}",
+        "context": "regexp -- {^/l**} [HTTP::uri]",
+        "line": 46
+      },
+      {
+        "message": "regular expression does not compile: invalid repetition count(s)",
+        "issue_location": "{^/m{5,3}}",
+        "context": "regexp -- {^/m{5,3}} [HTTP::uri]",
+        "line": 47
+      },
+      {
+        "message": "regular expression does not compile: invalid character class",
+        "issue_location": "{[[:word:]]}",
+        "context": "regsub -- {[[:word:]]} [HTTP::uri] \"\" result",
+        "line": 48
+      },
+      {
+        "message": "regular expression does not compile: parentheses () not balanced",
+        "issue_location": "{^a(}",
+        "context": "if { [HTTP::uri] matches_regex {^a(} } { log local0. never }",
+        "line": 49
+      },
+      {
+        "message": "regular expression does not compile: invalid backreference number",
+        "issue_location": "{(a)\\1}",
+        "context": "lsearch -regexp [HTTP::header names] {(a)\\1}",
+        "line": 52
+      }
+    ],
+    "dangerous": [
+      {
+        "message": "dangerous switch body, use braces `{ .. }`",
+        "issue_location": "[HTTP::uri]",
+        "context": "switch -regexp -- [HTTP::uri] ^/e{256} { log local0. e } default { log local0. other }",
+        "line": 35
+      },
+      {
+        "message": "missing options terminator `--` permits argument injection",
+        "issue_location": "{^/n{256}}",
+        "context": "regexp -start -- {^/n{256}} [HTTP::uri]",
+        "line": 54
+      }
+    ]
+  }
+]

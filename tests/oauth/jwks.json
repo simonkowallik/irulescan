@@ -1,0 +1,45 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "n": "k-sH4WAge3E-OEsUz8qA3s3H8BUDg_KHrQj0YJcIiFD91ASttGSdc6OQx1XwVFNGVqmq1R9tYeanUQxew47l4LyQgNTe87A5cyYqSaneASNNOTb-T1wZOUgFSojF-2Anoy6NvfnZD6fh1Ax7qFHNJlxHudbJhjIyr35bRpRB3o4CAPllC7SrG7Y4MtZIsp8oNSIeFigC-TCQY83uyf_eJYawbFJ2MhSej_ryaOEOow4Gfl4rBMn_ddZjSMHGEPF3liZ1jZXvGIDcAIt8GsK7vClAZRFznh7D_TEiymRjcwuO1KxlBaIghcfG1tJA6nQ-trwYwhbFNiDmjOKnKp8rHQ",
+      "e": "AQAB",
+      "kid": "rsa-1",
+      "use": "sig"
+    },
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "xeREWE8gkQ77L95BVAQ1JQTescVzSGA0wFEHmO3vu84",
+      "y": "ZFs3ojNZQ3hhNPFFgch5JyVTiB7RwSVx5SzTOSs5b54",
+      "kid": "p256-1",
+      "use": "sig",
+      "alg": "ES256"
+    },
+    {
+      "kty": "EC",
+      "crv": "P-384",
+      "x": "xDxMoOnCyW4DZVKDzmc7BP_xVHBVZvwfPH7myS9NisWUXZeHWJjnQHaXaBOh_mw2",
+      "y": "05hWVCHN5LVNlK1KAGy90KGwgLjEsmwo8IhVrjZJc9sNPxzum0OCFLRs8zwLk_ye",
+      "kid": "p384-1",
+      "use": "sig",
+      "alg": "ES384"
+    },
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "x": "tMjUMcbRGGq_pRqeQUshgQO7fbMH1GRY1a9FIG3PG8U",
+      "kid": "ed25519-1",
+      "use": "sig",
+      "alg": "EdDSA"
+    },
+    {
+      "kty": "RSA",
+      "use": "enc",
+      "kid": "rsa-enc",
+      "alg": "RSA-OAEP",
+      "n": "k-sH4WAge3E-OEsUz8qA3s3H8BUDg_KHrQj0YJcIiFD91ASttGSdc6OQx1XwVFNGVqmq1R9tYeanUQxew47l4LyQgNTe87A5cyYqSaneASNNOTb-T1wZOUgFSojF-2Anoy6NvfnZD6fh1Ax7qFHNJlxHudbJhjIyr35bRpRB3o4CAPllC7SrG7Y4MtZIsp8oNSIeFigC-TCQY83uyf_eJYawbFJ2MhSej_ryaOEOow4Gfl4rBMn_ddZjSMHGEPF3liZ1jZXvGIDcAIt8GsK7vClAZRFznh7D_TEiymRjcwuO1KxlBaIghcfG1tJA6nQ-trwYwhbFNiDmjOKnKp8rHQ",
+      "e": "AQAB"
+    }
+  ]
+}

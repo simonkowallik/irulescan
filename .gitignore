@@ -1,14 +1,18 @@
-**/target
-src/tcl.rs
-**/private
-**/artifacts
-**/build
-**/packages
-**/.melange.yaml
-**/.PKGINFO
-.local
+# Everything that is not tracked has one of three places:
+#   local/   local files
+#   build/   everything built or downloaded, can always be deleted
+#   target/  cargo
+/local
+/build
+/target
+# stays out of git and out of the copy that files/release-rehearsal.sh makes.
+/cosign.*
+/melange.rsa*
+# editors and operating systems
 .vscode
 .idea
-**/*.DS_Store
-cosign.*
-melange.*
+.devcontainer
+.claude
+.DS_Store
+# left behind by a failed SARIF test run
+tests/sarif-test-out/

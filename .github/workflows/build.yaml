@@ -1,0 +1,56 @@
+name: build and test
+
+# Builds irulescan from source and runs all tests, on the three platforms of the release binaries.
+# The published container images are tested by test.yaml.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a push to a branch with an open pull request starts two runs: the later one cancels the earlier
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  source:
+    name: build and test from source (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # linux x86_64, linux aarch64, macOS on Apple Silicon
+        runner: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # the download is checked against the sha256 in files/build-libtcl.sh; the cache spares
+      # the download hosts, the key changes with the checksum
+      - name: Cache the Tcl source
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/tcl/src/tcl8.4.6-src.tar.gz
+          key: tcl8.4.6-src-b34feacc62442512b8893de06f3fa05e8686a054fe684fb0b848bbdfad782f78
+
+      # Tcl 8.4.6 with files/irulescan_tcl8.4.6.patch
+      - name: Build patched Tcl library
+        run: files/build-libtcl.sh
+
+      # the toolchain is pinned in rust-toolchain.toml
+      - name: Build irulescan
+        run: cargo build --release --locked
+
+      - name: Unit tests
+        run: cargo test --release --locked
+
+      - name: Reference, API server and MCP server tests
+        run: |
+          cd tests
+          PATH="$PWD/../target/release:$PATH" ./run-tests.sh

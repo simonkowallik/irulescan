@@ -1,0 +1,38 @@
+[
+  {
+    "filepath": "advisory.irule",
+    "warning": [
+      {
+        "message": "command is named in security advisory K000163939 (CVE-2026-120285), exposure depends on BIG-IP version and configuration",
+        "issue_location": "PSC::ip_address",
+        "context": "PSC::ip_address",
+        "line": 2
+      },
+      {
+        "message": "command is named in security advisory K000163940 (CVE-2026-120292), exposure depends on BIG-IP version and configuration",
+        "issue_location": "MR::message",
+        "context": "MR::message route peer [list a]",
+        "line": 3
+      },
+      {
+        "message": "command is named in security advisory K000163941 (CVE-2026-116953), exposure depends on BIG-IP version and configuration",
+        "issue_location": "GENERICMESSAGE::route",
+        "context": "GENERICMESSAGE::route",
+        "line": 7
+      },
+      {
+        "message": "command is named in security advisory K000163945 (CVE-2026-120722), exposure depends on BIG-IP version and configuration",
+        "issue_location": "DNS::scrape",
+        "context": "DNS::scrape $pkt",
+        "line": 10
+      },
+      {
+        "message": "command is named in security advisory K000163946 (CVE-2026-121805), exposure depends on BIG-IP version and configuration",
+        "issue_location": "PEM::subscriber",
+        "context": "PEM::subscriber config policy",
+        "line": 13
+      }
+    ],
+    "dangerous": []
+  }
+]

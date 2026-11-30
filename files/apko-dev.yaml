@@ -1,0 +1,82 @@
+# "dev" flavor: irulescan plus a shell, the patched tclsh and apk to install more tools.
+#
+# Does not include apko-base.yaml: apko merges an included file into the child and cannot
+# remove its entrypoint, and this image must start a shell, not irulescan. Everything the
+# "latest" flavor sets (account, environment, /scandir) is therefore repeated here.
+archs:
+  - aarch64
+  - x86_64
+
+contents:
+  keyring:
+    - https://packages.wolfi.dev/os/wolfi-signing.rsa.pub
+    - ./local/keys/melange.rsa.pub
+  repositories:
+    - https://packages.wolfi.dev/os
+    - '@local build/packages'
+  packages:
+    - 'irulescan@local'
+    - 'tclsh-irulescan@local'
+    - ld-linux
+    - libgcc
+    - glibc
+    - bash
+    # busybox userland, apk-tools and the Wolfi keys: "apk add <package>" works as root
+    - wolfi-base
+    # pinned: every package with its version, written by
+    # files/update-build-packages.sh (make update-build-packages), do not edit by hand
+    - apk-tools=2.14.13-r1
+    - bash=5.3-r15
+    - busybox=1.38.0-r4
+    - ca-certificates-bundle=20261020-r1
+    - glibc-2.44-locale-posix=2.44-r31
+    - glibc-2.44=2.44-r31
+    - ld-linux-2.44=2.44-r31
+    - libbrotlicommon1=1.2.1-r4
+    - libbrotlidec1=1.2.1-r4
+    - libbrotlienc1=1.2.1-r4
+    - libcrypt1-2.44=2.44-r31
+    - libgcc=16.2.0-r5
+    - libxcrypt=4.5.2-r8
+    - ncurses-terminfo-base=6.6.20261128-r0
+    - ncurses=6.6.20261128-r0
+    - openssl-4.0-libcrypto=4.0.3-r8
+    - openssl-4.0-libssl=4.0.3-r8
+    - openssl-provider-legacy-allowed=4.1.0-r1
+    - wolfi-base=1-r8
+    - wolfi-baselayout=20230201-r31
+    - wolfi-keys=1-r15
+    - zlib=1.4-r0
+    # end of pinned packages
+
+environment:
+  LC_ALL: "C.UTF-8"
+  LANG: "C.UTF-8"
+  IRULESCAN_FILE_EXTENSIONS: ".tcl,.irule,.irul"
+
+accounts:
+  groups:
+    - groupname: irulescan
+      gid: 1000
+  users:
+    - username: irulescan
+      uid: 1000
+      gid: 1000
+      shell: /usr/bin/bash
+  # same as the other flavors; installing packages needs "docker run --user 0"
+  run-as: irulescan
+
+paths:
+  - path: /scandir
+    type: directory
+    uid: 1000
+    gid: 1000
+    permissions: 0o755
+
+work-dir: /scandir
+
+volumes:
+  - /scandir
+
+# no entrypoint: "docker run IMAGE irulescan check ." and "docker run IMAGE tclsh x.tcl" work
+cmd: /usr/bin/bash

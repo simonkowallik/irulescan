@@ -1,0 +1,12 @@
+when HTTP_REQUEST {
+    if { [HTTP::uri] starts_with "/a" and not ([HTTP::host] ends_with ".example.com") } { }
+    if { [HTTP::uri] matches_glob "/a*" or [HTTP::uri] matches_regex {^/b} or [HTTP::uri] matches "/c*" } { }
+    if { [HTTP::method] equals "GET" and [HTTP::uri] contains "x" } { }
+    set r [expr { rand() + abs(-1) + int(1.5) + round(1.5) + double(1) + wide(1) + srand(1) }]
+    set m [expr { min(1, 2) }]
+    set s [expr { sqrt(4) + pow(2, 3) }]
+    if { $a in $list } { }
+    if { 1 orange 0 } { }
+    if { 2 ** 3 } { }
+    if { $a lt $b } { }
+}

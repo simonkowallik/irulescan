@@ -1,0 +1,55 @@
+when HTTP_REQUEST {
+    # bounds: 255 compiles, 256 does not, exact and minimum forms
+    regexp -- {^a{255}$} [HTTP::uri]
+    regexp -- {^a{256}$} [HTTP::uri]
+    regexp -nocase -- {a{1,255}} [HTTP::uri]
+    regexp -nocase -- {a{1,256}} [HTTP::uri]
+    regexp -all -inline -- {a{256,}} [HTTP::uri]
+    regexp -start 2 -- {(ab){300}} [HTTP::uri] match
+    regsub -all -- {x{256}} [HTTP::uri] "" result
+    regsub -- {x{255}} [HTTP::uri] "" result
+    # an escaped brace and a bracket expression are literal text
+    regexp -- {a\{256\}} [HTTP::uri]
+    regexp -- {[{256}]} [HTTP::uri]
+    # quoted and bare: Tcl substitutes the backslashes before regexp sees the pattern
+    regexp -- "a\{256\}" [HTTP::uri]
+    regexp -- "a\\{256\\}" [HTTP::uri]
+    regexp -- a{256} [HTTP::uri]
+    # a pattern from a variable is not checked
+    set re {a{256}}
+    regexp -- $re [HTTP::uri]
+    regexp -- "^$re" [HTTP::uri]
+    # with -expanded a comment is not part of the pattern
+    regexp -expanded -- {a # x{256}} [HTTP::uri]
+    lsearch -regexp [HTTP::header names] {^X-{256}}
+    lsearch -all -inline -regexp [HTTP::header names] {^X-{255}}
+    lsearch -regexp -exact [HTTP::header names] {^X-{256}}
+    lsearch -glob [HTTP::header names] {X{256}}
+    switch -regexp -- [HTTP::uri] {
+        {^/a{256}} { log local0. a }
+        "^/b\\{256\\}" { log local0. b }
+        ^/c{256} -
+        {^/d{255}} { log local0. d }
+        default { log local0. other }
+    }
+    switch -regexp -- [HTTP::uri] ^/e{256} { log local0. e } default { log local0. other }
+    switch -- [HTTP::uri] { {a{256}} { log local0. exact } }
+    if { [HTTP::uri] matches_regex {^/f{256}} } { log local0. f }
+    if { [HTTP::uri] matches_regex "^/g{255}" } { log local0. g }
+    if { [HTTP::uri] matches_regex $re } { log local0. re }
+    # irulescan: ignore invalid-regex -- reviewed
+    regexp -- {h{256}} [HTTP::uri]
+    # every pattern that does not compile, with the reason of Tcl
+    regexp -- {^/i(} [HTTP::uri]
+    regexp -- {^/j)} [HTTP::uri]
+    regexp -- {^/k[} [HTTP::uri]
+    regexp -- {^/l**} [HTTP::uri]
+    regexp -- {^/m{5,3}} [HTTP::uri]
+    regsub -- {[[:word:]]} [HTTP::uri] "" result
+    if { [HTTP::uri] matches_regex {^a(} } { log local0. never }
+    # back references compile for regexp, not for lsearch -regexp, switch -regexp, matches_regex
+    regexp -- {(a)\1} [HTTP::uri]
+    lsearch -regexp [HTTP::header names] {(a)\1}
+    # -start takes "--" as its index: Tcl fails before it compiles the pattern
+    regexp -start -- {^/n{256}} [HTTP::uri]
+}

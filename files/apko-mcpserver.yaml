@@ -5,4 +5,4 @@ environment:
   LANG: "C.UTF-8"
   IRULESCAN_LISTEN: 0.0.0.0:8000
 
-cmd: mcpserver --include-additional-context
+cmd: mcpserver

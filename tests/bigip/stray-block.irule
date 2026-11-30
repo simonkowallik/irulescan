@@ -1,0 +1,12 @@
+when HTTP_REQUEST {
+    set x 1
+
+    { eval $x }
+    if {1}
+
+    {
+        eval $y
+    }
+    # irulescan: ignore all
+    {eval $z}
+}

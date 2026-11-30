@@ -1,0 +1,4 @@
+# Where files/build-libtcl.sh puts the patched Tcl library. An IRULESCAN_TCL_LIB_DIR that is
+# already set in the environment wins (the package build sets it to /usr/lib).
+[env]
+IRULESCAN_TCL_LIB_DIR = { value = "build/tcl/dist/lib", relative = true, force = false }

@@ -1,0 +1,14 @@
+when HTTP_REQUEST {
+    PSC::ip_address
+    MR::message route peer [list a]
+    MR::message drop
+    set cmd route
+    MR::message $cmd peer a
+    GENERICMESSAGE::route
+}
+when DNS_REQUEST {
+    DNS::scrape $pkt
+}
+when CLIENT_ACCEPTED {
+    PEM::subscriber config policy
+}

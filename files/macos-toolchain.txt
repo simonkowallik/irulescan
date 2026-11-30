@@ -1,0 +1,6 @@
+# Xcode Command Line Tools of the macOS release build, written by files/macos-build.sh pin-xcode
+clt=27.2.0.0.1792721180
+developer_dir=/Library/Developer/CommandLineTools
+sdk=27.2 (26B118)
+clang=Apple clang version 21.0.0 (clang-2100.4.1.1)
+ld=@(#)PROGRAM:ld PROJECT:ld-27106.1
