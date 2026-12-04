@@ -184,7 +184,7 @@ Options:
 
 ### What irulescan reports
 
-irulescan parses iRules the way BIG-IP does: with Tcl 8.4.6, the Tcl version of iRules, extended by the iRule expression operators (`contains`, `starts_with`, `equals`, `matches_regex`, `and`, `or`, `not`, ...) and by two things the iRule parser accepts beyond Tcl. A word may follow a closing brace or quote directly (`if {$a}{ ... }`), and a command continues on the next line when that line starts with `{` or `else`:
+irulescan parses iRules the way BIG-IP does (`contains`, `starts_with`, `equals`, `matches_regex`, `and`, `or`, `not`, ...) and by two things the iRule parser accepts beyond Tcl. A word may follow a closing brace or quote directly (`if {$a}{ ... }`), and a command continues on the next line when that line starts with `{` or `else`:
 
 ```tcl
 if { [HTTP::uri] starts_with "/a" }
@@ -838,7 +838,7 @@ echo 'puts [expr {"abc" contains "b" and not ("abc" ends_with "x")}]' | docker r
 docker run --rm -it --user 0 simonkowallik/irulescan:dev bash -c 'apk update && apk add jq && exec bash'
 ```
 
-`tclsh` is the Tcl interpreter irulescan parses iRules with: Tcl 8.4.6 with the iRule expression operators (`contains`, `starts_with`, `ends_with`, `equals`, `matches`, `matches_glob`, `matches_regex`, `and`, `or`, `not`) and with the math functions limited to the ones iRules have. It is useful to try expressions and plain Tcl code the way BIG-IP evaluates them. It is not an iRule runtime: there are no `HTTP::` or other F5 commands, no events, and the Tcl commands that BIG-IP disables are available. It has no command line editing.
+`tclsh` is the bundled Tcl interpreter with the iRule expression operators (`contains`, `starts_with`, `ends_with`, `equals`, `matches`, `matches_glob`, `matches_regex`, `and`, `or`, `not`) and with the math functions limited to the ones iRules have. It is useful to try expressions and plain Tcl code the way BIG-IP evaluates them. It is not an iRule runtime: there are no `HTTP::` or other F5 commands, no events, and the Tcl commands that BIG-IP disables are available. It has no command line editing.
 
 ### Standalone binary
 
@@ -858,10 +858,10 @@ The container images and the checksums of the release files are signed, see [sig
 
 ### Building from source
 
-irulescan links a patched Tcl 8.4.6 library, see [files/irulescan_tcl8.4.6.patch](files/irulescan_tcl8.4.6.patch). A C compiler, `make`, `curl` and a Rust toolchain (rustup installs the version pinned in `rust-toolchain.toml`) are needed.
+irulescan links a patched Tcl library, see [files/irulescan_tcl8.4.6.patch](files/irulescan_tcl8.4.6.patch). A C compiler, `make`, `curl` and a Rust toolchain (rustup installs the version pinned in `rust-toolchain.toml`) are needed.
 
 ```bash
-files/build-libtcl.sh     # downloads Tcl 8.4.6 (checked against a sha256), patches and builds it into build/tcl/dist
+files/build-libtcl.sh     # downloads Tcl (checked against a sha256), patches and builds it into build/tcl/dist
 cargo build --release     # target/release/irulescan
 make test                 # unit tests, reference tests, API server and MCP server tests (needs jq and curl)
 ```
