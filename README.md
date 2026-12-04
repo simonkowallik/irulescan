@@ -184,7 +184,7 @@ Options:
 
 ### What irulescan reports
 
-irulescan parses iRules the way BIG-IP does (`contains`, `starts_with`, `equals`, `matches_regex`, `and`, `or`, `not`, ...) and by two things the iRule parser accepts beyond Tcl. A word may follow a closing brace or quote directly (`if {$a}{ ... }`), and a command continues on the next line when that line starts with `{` or `else`:
+irulescan parses iRules the way BIG-IP does, including the iRule expression operators (`contains`, `starts_with`, `equals`, `matches_regex`, `and`, `or`, `not`, ...) and two things the iRule parser accepts beyond Tcl. A word may follow a closing brace or quote directly (`if {$a}{ ... }`), and a command continues on the next line when that line starts with `{` or `else`:
 
 ```tcl
 if { [HTTP::uri] starts_with "/a" }
