@@ -49,8 +49,11 @@ for flavor in latest apiserver mcpserver dev; do
     image_arch=$(docker image inspect -f '{{.Architecture}}' "$reference")
     [[ $image_arch == "$arch" ]] || die "$reference: pulled $image_arch, expected $arch"
     # the digest docker pulled: the signature is checked for exactly that image index
-    digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$reference" | grep "^$repository@sha256:" | head -n 1)
+    # (docker names Docker Hub images without docker.io/)
+    digest=$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$reference" \
+        | awk -v a="$repository@sha256:" -v b="${repository#docker.io/}@sha256:" 'index($0, a) == 1 || index($0, b) == 1 { print; exit }')
     [[ -n $digest ]] || die "$reference: no digest of $repository"
+    digest=$repository@${digest#*@}
     docker run --rm --network host -v "$(dirname "$cosign_pub"):/keys:ro" "$cosign_image" \
         verify --key "/keys/$(basename "$cosign_pub")" ${verify_flags[@]+"${verify_flags[@]}"} "$digest" > /dev/null 2> "$errors" \
         || die "the signature of $digest does not verify with $cosign_pub: $(tail -n 3 "$errors")"

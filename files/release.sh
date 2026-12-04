@@ -187,7 +187,8 @@ do_assets() {
         chmod 755 "$binary"
         [[ -s $binary ]] || die "could not extract the binary from $apk"
         # the signed apk repository of this architecture, as attached to earlier releases
-        tar -czf "$RELEASE_DIR/assets/$arch.tgz" -C "$PACKAGES_DIR" "$arch"
+        # (COPYFILE_DISABLE: the tar of macOS would add the extended attributes as ._ files)
+        COPYFILE_DISABLE=1 tar -czf "$RELEASE_DIR/assets/$arch.tgz" -C "$PACKAGES_DIR" "$arch"
     done
     # the macOS binary is built on a Mac (make macos-binary) and copied to this machine
     local macos=$MACOS_BINARY

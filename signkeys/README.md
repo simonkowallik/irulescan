@@ -1,53 +1,96 @@
 # signkeys
 
-This directory contains public keys for verifying the signed container images and packages.
+Public keys to verify irulescan releases: the container images, the release files and the apk packages.
 
 ## Files
 
-- `cosign.pub` - Cosign public key for verifying container image signatures
-- `melange.rsa.pub` - RSA public key for verifying melange-built packages
+- `cosign.pub`: cosign public key, verifies the container images and `sha256sums.txt` of the release files
+- `melange.rsa.pub`: RSA public key of the apk packages built with melange
+- `cosign.pub.asc`, `melange.rsa.pub.asc`: the two keys, signed with GPG by Simon Kowallik
+  (key `35BDB21E192D6C6F0E5484F56D14D74F437A2252`)
+
+The commands below run in this directory, or with the path to the key.
+
+## Verifying the keys
+
+The `.asc` files contain the key and its signature. `gpg --decrypt` checks the signature and prints the
+key, which must equal the file next to it:
+
+```bash
+gpg --decrypt cosign.pub.asc | cmp - cosign.pub && echo "cosign.pub: same key"
+gpg --decrypt melange.rsa.pub.asc | cmp - melange.rsa.pub && echo "melange.rsa.pub: same key"
+```
 
 ## Verifying Container Images
 
-Use cosign to verify container images signed with the cosign public key:
+Images are signed with cosign 3 (from 3.1.0 on), in the bundle format of Sigstore. Verify them with
+cosign 3 or later; cosign 2 reports `no signatures found`, also with `--new-bundle-format`.
 
 ```bash
-cosign verify --key cosign.pub ghcr.io/simonkowallik/irulescan:latest | yq -oyaml -pjson
+cosign verify --key cosign.pub ghcr.io/simonkowallik/irulescan:3.1.0
+cosign verify --key cosign.pub docker.io/simonkowallik/irulescan:3.1.0-mcpserver
+```
+
+Every tag works, the version tags (`3.1.0`, `3.1.0-apiserver`, `3.1.0-mcpserver`, `3.1.0-dev`) and the
+moving ones (`latest`, `apiserver`, `mcpserver`, `dev`). The release notes list the digest of every image:
+verify `ghcr.io/simonkowallik/irulescan@sha256:<digest>` to check exactly that image, and use the same
+reference to run it. The signature covers the image index and the image of every architecture.
+
+Without cosign installed, its container image does the same:
+
+```bash
+docker run --rm -v "$PWD:/keys:ro" cgr.dev/chainguard/cosign verify --key /keys/cosign.pub \
+    ghcr.io/simonkowallik/irulescan:3.1.0
 ```
 
 ### Example Verification Output
 
 ```
-Verification for ghcr.io/simonkowallik/irulescan:latest --
+Verification for ghcr.io/simonkowallik/irulescan:3.1.0 --
 The following checks were performed on each of these signatures:
   - The cosign claims were validated
   - Existence of the claims in the transparency log was verified offline
   - The signatures were verified against the specified public key
 ```
+
+followed by the signed claims as JSON, here formatted with `yq -oyaml -pjson`:
+
 ```yaml
 - critical:
     identity:
-      docker-reference: ghcr.io/simonkowallik/irulescan
+      docker-reference: ghcr.io/simonkowallik/irulescan:3.1.0
     image:
-      docker-manifest-digest: sha256:ddf62a70606f3f52133ddb2c5fc4fe43de3ae0d3094def48ca237390a94a659d
-    type: cosign container image signature
-  optional:
-    Bundle:
-      SignedEntryTimestamp: MEUCIFhIIwHXBxp0MH1gVY6rbUrcYBFdpIDMzh8VDB3tDLB9AiEA6CKu3MaE3ipYqMmVDWqzuRziyh1PLt97XW5b9A7RjOQ=
-      Payload:
-        body: eyJhcGlWZXJzaW9uIjoiMC4wLjEiLCJraW5kIjoiaGFzaGVkcmVrb3JkIiwic3BlYyI6eyJkYXRhIjp7Imhhc2giOnsiYWxnb3JpdGhtIjoic2hhMjU2IiwidmFsdWUiOiI5MjVkNmM5YTRjNmJlNThhOTBkNWZmYmNiNTc2Y2VhNGU3MzNlZDlkYTUyYTBhZWIzZDgxNDljODQxM2U5MTE4In19LCJzaWduYXR1cmUiOnsiY29udGVudCI6Ikc5azR2TGJidEtiQkkyTDhWSlM2ZGFkSFJBazNTNldvMXpGM21pbXlxWm8xVkxNUWdibTJGTDk1MW54aS9DMVNjeks3dnlPVmFKV2dZVXNtcnRtSk9IRVloMHFUV09xZTVlUUZidXIxZEs5NWg2SmxsUFJhcW9VRE4xSGIyci93aytoQUVIZW1MS2NHakhZdjNPNDNYcWRsMzVuN2p2WTRvdWVzbWxTZmU0cVRQSU5xYlErQ2FKYkJncFN1QUxVd0xiaFU3djRvcTNWd2orRzU1a1NCWndrMTVjcTJRWGFGQ3FZSWNIZWtjK1F0VmJsVmlzVkFBRDdEQUExL0tOUjlVeEU4em5Kd2RVK0FOL2J6bGlQWHN2Q1FZMmlsWHlCaG1xRzhET2dnakdVVnN1SUIzU0dYMTEzN0FPcjhxU3JqeTg3UUh2N0NFNkRKUFEzSUIxa09GM1dBT1NwRU9ZVEc2Sll2TVFkUXgrd0Y2NVRGZFAyRXdSMDY1S2VkMGx0Ylh2dSthanRUT1Roc1QzSHZYeWcwWnlzejhRUGd1enl2Y0xzVTVycGJtditOZThQUHFlL0o5alNYUnlieWw0bDNIVWI0SUJTNnlmYUlUazNiUUN0K3ptcktmT2xXL01IbkpucSt0NE96VlhBZzF3aVB4aEMvTkM0Z3QwNks3YWxOSE1ZVkplTlJaU3A4ci9xejBsZVFGWGNrbjMvQ0p5MnYxdWlIQnZ3cGR4eTlYYWl4NHRkVnFuWkNjanBmb01SYUVCemdkMmVpWnNwYXRQNjVQUkp3RkZMeURydERkQnM4dC9TYzhCMHdmZ0FOS3daUEwvUVZkUEcrK3FYZys2azZaRkk0dW5XN1JNUkF1Wm5oT2pZc3JnUFFBRlpPbkROVEJRV0pkVEM0ZHNFPSIsInB1YmxpY0tleSI6eyJjb250ZW50IjoiTFMwdExTMUNSVWRKVGlCUVZVSk1TVU1nUzBWWkxTMHRMUzBLVFVsSlEwbHFRVTVDWjJ0eGFHdHBSemwzTUVKQlVVVkdRVUZQUTBGbk9FRk5TVWxEUTJkTFEwRm5SVUZ3YW1WM1dYaEthek5vVEROb2FXUXJUbll3VWdvdlIzSXJTMjF3ZHlzMWJWSnBRbWxOYUhOUFRtSTVVVXhSTlROd1p6bElVRkJzVW1jdlkwTldiMWxRVFZWVlRuZDNiM0I1ZHl0RGNtbENhVWxSTldadENrbFVOWGwxVEZwd1ZERjBhalpGYTI1bWVXOVVOV1pOVDNRMmIxcFNWWFJDWld4cVRsSnBiMDlzZVZkMGRGVnpNRGwxZVRaVlNXRmxUREpFTVhKSVprZ0tiakZGVG5KclNWSnRSV2RKWmtkb1lVdFBZMVJITlhGTE9XaE9NMFoxVGt0aGQxaFlOek5OZW14a1dHWkZjRWRSVmpSMVYzSkZTa3B0Y0UxV2VVd3pNZ3BaY0hJeVluZEZWRGhuVDJObFFrMWtNbVJPU201emRqZEhkVUpCTURsUFkyZGhNVlJXVGxoa04zVkNkM2hxUkV0emVXeFlaV2RyY1RsM1NHeFlOQ3RrQ21wRVptZEhla0pMZDB0MVJrOU5SVTFOTVhwNU5YTTJkWFkzTDJ0T2MzVkJNSFZsYVhOTlduQldNamxCUjFOMlozZDVWRzl6ZFVwSVRsSmxlRzVETkZrS2R6aFpXVlZSVEVSd1Frc3djSFlyUkc5WVNGbEpORXBJTlV3NWNHSnBiVVZDVmpsbFdVWlZRemt2ZUhKVmFteEVPRlF5Vm5oWE1USk9SRlpRUlVSWmF3cDFSVE4wUW0xc2VsSXpOMjloZVdKVmNXSmlMMlJXVUZONFVHdGFUbk12UVZoYVVFaFlVa3MzTmxkc1NEbGFVbk5PZEhZclUyVlRWakJYYUU1SlZVVmxDbWRNWWtoUGEybE1TWFYyYTBaM1VtbFJja1JtT1ZSSWVqRkhRblF2Y0VzeUwwZGlaMjF2VURWRFZuUkJkWFl4V1ZaWGEzRldSalU1V0dGMVFUazVZMmNLTmpWbVdHSjNPRVkwYlRkdE9UTmphVTFaWjJOT1J5dHVUa3hQVFhaVmVqQlJXSGhhV2poSFluZHVVRGxZVDBwVVdHRkhRV0ZvWW1OamVtVldZMEZMTmdwMVJrZFFiSFk0Y1Zab09IWlFXbWswTTNGNGIybEdlbFJRWlRaS2JIcFdhbmxsVmpsd1VsVlhPU3RpTmxoeGRGbElkRVJKTld4aVlWVmxhWE5HU3pGeENqSTNTMUZEVlVkQ2NHSnpaR1JqV2t0T1VYVnhkVEJ6UTBGM1JVRkJVVDA5Q2kwdExTMHRSVTVFSUZCVlFreEpReUJMUlZrdExTMHRMUW89In19fX0=
-        integratedTime: 1751802324
-        logIndex: 264745373
-        logID: c0d23d6ad406973f9559f3ba2d1ca01f84147d8ffc5b8445c224f98b9591801d
+      docker-manifest-digest: sha256:164704f238fddf1d8279b9100e81535160f6002bb8d681243bf8a4d9258d60b0
+    type: https://sigstore.dev/cosign/sign/v1
+  optional: {}
 ```
+
+`docker-manifest-digest` is the digest of the image index, as in the release notes.
 
 ## Verifying Release Files
 
-Releases from 3.1.0 on attach the file `sha256sums.txt` with the checksums of all release files (the statically linked binaries and the package archives) and its signature `sha256sums.txt.cosign.bundle`. Download them next to the files to check:
+Releases from 3.1.0 on attach the file `sha256sums.txt` with the checksums of all release files (the
+statically linked binaries for Linux, the binary for macOS and the package archives) and its signature
+`sha256sums.txt.cosign.bundle`. Download them next to the files to check, for example with
+`gh release download 3.1.0 --repo simonkowallik/irulescan`:
 
 ```bash
 cosign verify-blob --key cosign.pub --bundle sha256sums.txt.cosign.bundle sha256sums.txt
-sha256sum --check --ignore-missing sha256sums.txt
+sha256sum --check --ignore-missing sha256sums.txt       # macOS: shasum -a 256 --check --ignore-missing sha256sums.txt
 ```
 
-The first command verifies that the checksums were signed with the cosign key, the second that the downloaded files match them.
+The first command verifies that the checksums were signed with the cosign key (cosign 2 works too), the
+second that the downloaded files match them.
+
+## Verifying apk Packages
+
+`x86_64.tgz` and `aarch64.tgz` contain an apk repository of the architecture: the packages and their
+signed index `APKINDEX.tar.gz`, signed with `melange.rsa.pub`. In a Wolfi container:
+
+```bash
+docker run --rm -v "$PWD:/r:ro" --entrypoint sh cgr.dev/chainguard/wolfi-base -c '
+    cp /r/melange.rsa.pub /etc/apk/keys/ && tar -xzf /r/x86_64.tgz -C /tmp && apk verify /tmp/x86_64/*.apk'
+```
+
+Every package is reported with `0 - OK`. The archives of 3.1.0, packed on macOS, also contain hidden
+`._*.apk` files: macOS file attributes, not packages. apk does not read them, they can be deleted.
