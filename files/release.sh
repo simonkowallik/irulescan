@@ -46,6 +46,7 @@ RELEASE_DIR=$ARTIFACTS_DIR/release/$VERSION
 DIGESTS=$RELEASE_DIR/digests.txt
 ARCHS=${ARCH:-x86_64 aarch64}
 
+# ${arr[@]+"${arr[@]}"} below: an empty array is an unbound variable under set -u in the bash 3.2 of macOS
 sign_flags=()
 verify_flags=()
 if [[ $REHEARSAL == 1 ]]; then
@@ -130,7 +131,7 @@ do_publish() {
         done
         mkdir -p "$RELEASE_DIR/sbom/$flavor"
         echo "publishing $flavor: ${tags[*]}"
-        reference=$("${APKO_CMD[@]}" publish "${arch_opt[@]}" --sbom-path "$RELEASE_DIR/sbom/$flavor" \
+        reference=$("${APKO_CMD[@]}" publish ${arch_opt[@]+"${arch_opt[@]}"} --sbom-path "$RELEASE_DIR/sbom/$flavor" \
             "files/apko-$flavor.yaml" "${tags[@]}" | tail -n 1)
         digest=${reference##*@}
         [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || die "apko publish did not report a digest for $flavor: '$reference'"
@@ -153,12 +154,12 @@ for_each_image() {
 sign_image() {
     echo "signing $1 ($2)"
     # --recursive: the image index and the image of every architecture
-    "${COSIGN_CMD[@]}" sign --yes --key "$COSIGN_KEY" --recursive "${sign_flags[@]}" "$1"
+    "${COSIGN_CMD[@]}" sign --yes --key "$COSIGN_KEY" --recursive ${sign_flags[@]+"${sign_flags[@]}"} "$1"
 }
 
 verify_image() {
     local output
-    output=$("${COSIGN_CMD[@]}" verify --key "$COSIGN_PUB" "${verify_flags[@]}" "$1" 2>&1) \
+    output=$("${COSIGN_CMD[@]}" verify --key "$COSIGN_PUB" ${verify_flags[@]+"${verify_flags[@]}"} "$1" 2>&1) \
         || die "signature verification failed for $1: $output"
     echo "verified $1 ($2)"
 }
@@ -197,9 +198,9 @@ do_assets() {
     fi
     (cd "$RELEASE_DIR/assets" && sha256sum -- * > sha256sums.txt)
     # one signature over the checksums covers every asset
-    "${COSIGN_CMD[@]}" sign-blob --yes --key "$COSIGN_KEY" "${sign_flags[@]}" \
+    "${COSIGN_CMD[@]}" sign-blob --yes --key "$COSIGN_KEY" ${sign_flags[@]+"${sign_flags[@]}"} \
         --bundle "$RELEASE_DIR/assets/sha256sums.txt.cosign.bundle" "$RELEASE_DIR/assets/sha256sums.txt" > /dev/null
-    "${COSIGN_CMD[@]}" verify-blob --key "$COSIGN_PUB" "${verify_flags[@]}" \
+    "${COSIGN_CMD[@]}" verify-blob --key "$COSIGN_PUB" ${verify_flags[@]+"${verify_flags[@]}"} \
         --bundle "$RELEASE_DIR/assets/sha256sums.txt.cosign.bundle" "$RELEASE_DIR/assets/sha256sums.txt" > /dev/null 2>&1 \
         || die "signature verification failed for sha256sums.txt"
     cat "$RELEASE_DIR/assets/sha256sums.txt"
