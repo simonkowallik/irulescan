@@ -852,6 +852,12 @@ chmod +x irulescan-3.1.0-linux-x86_64
 
 On Apple Silicon Macs, `irulescan-<version>-macos-arm64` is attached to the release as well.
 
+With [Homebrew](https://brew.sh), on Apple Silicon Macs and on Linux, the release binary installs from the tap [simonkowallik/f5](https://github.com/simonkowallik/homebrew-f5):
+
+```shell
+brew install simonkowallik/f5/irulescan
+```
+
 ### Verifying the container images and release files
 
 The container images and the checksums of the release files are signed, see [signkeys/README.md](https://github.com/simonkowallik/irulescan/blob/main/signkeys/README.md).
