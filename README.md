@@ -238,7 +238,7 @@ Every finding belongs to a rule. The rule names are used in [suppression comment
 | `irule-too-large` | `iRule is larger than 65519 characters, BIG-IP cannot store it` |
 | `security-advisory` | `command is named in security advisory <K article> (<CVE>), exposure depends on BIG-IP version and configuration` |
 
-How to fix each of them is described in the skill, [skills/irulescan/SKILL.md](skills/irulescan/SKILL.md).
+How to fix each of them is described in the skill, [skills/irulescan/SKILL.md](https://github.com/simonkowallik/irulescan/blob/main/skills/irulescan/SKILL.md).
 
 #### Security advisories
 
@@ -472,7 +472,7 @@ The server uses the streamable HTTP transport at `/mcp` (and at `/`, where irule
   | `show_suppressed` | boolean | add a `suppressed` list with the findings that comments suppress |
   | `no_suppressions` | boolean | report findings even where a comment suppresses them |
 
-- the Agent Skill `irulescan`: when to scan, how to read the findings, how to fix them and good practices for secure iRules. It is served through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`skills/list`, `skills/get`) and as the resource `skill://irulescan/SKILL.md` for clients without that extension. The same file is in this repository, [skills/irulescan/SKILL.md](skills/irulescan/SKILL.md), if you prefer to install the skill directly.
+- the Agent Skill `irulescan`: when to scan, how to read the findings, how to fix them and good practices for secure iRules. It is served through the [MCP Skills extension](https://modelcontextprotocol.io/extensions/skills/overview) (`skills/list`, `skills/get`) and as the resource `skill://irulescan/SKILL.md` for clients without that extension. The same file is in this repository, [skills/irulescan/SKILL.md](https://github.com/simonkowallik/irulescan/blob/main/skills/irulescan/SKILL.md), if you prefer to install the skill directly.
 
 With VSCode and Copilot, follow [Use MCP servers in VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers).
 
@@ -854,11 +854,11 @@ On Apple Silicon Macs, `irulescan-<version>-macos-arm64` is attached to the rele
 
 ### Verifying the container images and release files
 
-The container images and the checksums of the release files are signed, see [signkeys/README.md](signkeys/README.md).
+The container images and the checksums of the release files are signed, see [signkeys/README.md](https://github.com/simonkowallik/irulescan/blob/main/signkeys/README.md).
 
 ### Building from source
 
-irulescan links a patched Tcl library, see [files/irulescan_tcl8.4.6.patch](files/irulescan_tcl8.4.6.patch). A C compiler, `make`, `curl` and a Rust toolchain (rustup installs the version pinned in `rust-toolchain.toml`) are needed.
+irulescan links a patched Tcl library, see [files/irulescan_tcl8.4.6.patch](https://github.com/simonkowallik/irulescan/blob/main/files/irulescan_tcl8.4.6.patch). A C compiler, `make`, `curl` and a Rust toolchain (rustup installs the version pinned in `rust-toolchain.toml`) are needed.
 
 ```bash
 files/build-libtcl.sh     # downloads Tcl (checked against a sha256), patches and builds it into build/tcl/dist
@@ -870,4 +870,4 @@ On macOS (Apple Silicon) install the Xcode command line tools (`xcode-select --i
 
 The container images are built with [melange](https://github.com/chainguard-dev/melange) and [apko](https://github.com/chainguard-dev/apko) from `melange.yaml` and `files/`: `make all` builds the packages and loads the images into the local docker, `make image-test` tests them. With `CONTAINER_TOOLS=1` melange and apko run from their container images, only docker is needed.
 
-Releases are built, published and signed on the maintainer's machine with `make release`; `make release-rehearsal` runs the same steps against a local registry with throwaway keys. See the `Makefile`, `files/release.sh` and [CHANGELOG.md](CHANGELOG.md).
+Releases are built, published and signed on the maintainer's machine with `make release`; `make release-rehearsal` runs the same steps against a local registry with throwaway keys. See the [Makefile](https://github.com/simonkowallik/irulescan/blob/main/Makefile), [files/release.sh](https://github.com/simonkowallik/irulescan/blob/main/files/release.sh) and [CHANGELOG.md](https://github.com/simonkowallik/irulescan/blob/main/CHANGELOG.md).
