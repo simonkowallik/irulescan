@@ -37,6 +37,18 @@ jobs:
           ref: gh-pages
           path: gh-pages
 
+      # gh-pages has only README.md: a relative link (a file of the repository) would be broken there
+      - name: README.md links are absolute
+        working-directory: main
+        run: |
+          relative=$( { grep -noE '\]\([^)[:space:]]+\)' README.md | grep -vE '\]\((https?://|#|mailto:)'; \
+                        grep -noE '(src|href)="[^"]+"' README.md | grep -vE '="(https?://|#|mailto:)'; } || true)
+          if [ -n "$relative" ]; then
+            echo "::error file=README.md::relative links do not work on gh-pages, use https://github.com/simonkowallik/irulescan/blob/main/<path>:"
+            echo "$relative"
+            exit 1
+          fi
+
       - name: Copy README.md to gh-pages
         working-directory: gh-pages
         run: |
